@@ -1,0 +1,13 @@
+{
+  "error": "RuntimeError: Camera temperature invalid or >=70 C",
+  "restore_errors": [],
+  "camera_id": "21440326",
+  "state": "failed",
+  "roi_changes": 36,
+  "discarded": 5410,
+  "accepted_frames": 3671,
+  "rejected_frames": 0,
+  "timeouts": 0,
+  "header_y_corrections": 3668,
+  "last_rejection": null
+}

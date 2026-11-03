@@ -1,0 +1,13 @@
+{
+  "error": null,
+  "restore_errors": [],
+  "camera_id": "19476401",
+  "state": "stopped",
+  "roi_changes": 6,
+  "discarded": 4481,
+  "accepted_frames": 2430,
+  "rejected_frames": 270,
+  "timeouts": 0,
+  "header_y_corrections": 2429,
+  "last_rejection": null
+}

@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "main_camera_id": "19476401",
+  "secondary_camera_id": "21440326",
+  "main_camera_ip": "10.0.0.51",
+  "secondary_camera_ip": "10.0.0.52",
+  "main_camera_frame": "flir_camera_19476401_optical_frame",
+  "secondary_camera_frame": "flir_camera_21440326_optical_frame",
+  "main_T_secondary": [
+    [
+      -0.04872535020391335,
+      -0.9892637870689763,
+      0.1377788076645189,
+      -0.44030136017879995
+    ],
+    [
+      0.9987729473465908,
+      -0.049480809077308334,
+      -0.002061354327358277,
+      1.7243550031632318
+    ],
+    [
+      0.008856630065320666,
+      0.1375093056014952,
+      0.9904608780647939,
+      0.021033378032486283
+    ],
+    [
+      0,
+      0,
+      0,
+      1
+    ]
+  ],
+  "tag_configuration": [
+    "tag36h11",
+    7,
+    0.2,
+    1,
+    0.12
+  ],
+  "method": "imported_provisional_frozen_camera_pair",
+  "accepted": false,
+  "status": "PROVISIONAL_FROZEN_CAMERA_PAIR",
+  "deployment_use": "Activated at the user's explicit request for provisional experiments; not a validated calibration.",
+  "convention": "T_A_B maps B coordinates into A; homogeneous column vectors; translation in metres",
+  "camera_axes": "OpenCV optical: X right, Y down, Z forward",
+  "camera_center_distance_m": 1.7798055701960334,
+  "reference_refitted": false,
+  "source": {
+    "file": "flir-marker/extrinsics/source-20261026/extrinsics-5mp-12mp.json",
+    "sha256": "48ec73eb42f38a7aec2e90e3ed39038f3ccb37ce274f9d6b6dbef35af065ace4",
+    "transform_field": "T_5mp_12mp",
+    "frozen_candidate_file": "flir-marker/extrinsics/source-20261026/frozen-candidate-r2.json",
+    "frozen_candidate_sha256": "4a1294a51ea597b43023a5043355a6c7de6a904e124f70ce99d714221550a79f",
+    "validation_file": "flir-marker/extrinsics/source-20261026/validation-reports.json",
+    "validation_sha256": "fe9a425fb94577afa84d069bd3b22069e8d08ce3e26417a444d38956831e34dd",
+    "intrinsics": {
+      "19476401": {
+        "file": "flir-marker/calibration.json",
+        "source_file": "flir-marker/calibrations/source-20261026/19476401.json",
+        "sha256": "133b541dbb048ef3d02c97aa5eb14a3c427a833f35e54b662971eccdfb8d3d98"
+      },
+      "21440326": {
+        "file": "flir-marker/calibrations/21440326.json",
+        "source_file": "flir-marker/calibrations/source-20261026/21440326.json",
+        "sha256": "c81db5dec370155f01ca6160429ca3a147d8c87e111e609de0a6159348714efd"
+      }
+    }
+  },
+  "limitations": [
+    "Derived from the frozen three-view fit; no validation observations used for refitting.",
+    "Validation batch1 contains motion/clipping; batch2 has only5usable samples. Full independent validation incomplete.",
+    "This relative transform does not use the noisy tag2 world alignment.",
+    "Valid only while camera mounts, focus and zoom remain unchanged."
+  ]
+}

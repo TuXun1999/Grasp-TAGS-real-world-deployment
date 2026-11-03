@@ -1,0 +1,9 @@
+python3 flir-marker/run.py --live --dual-camera   --object-tag-id 7 --robot-tag-id 1   --object-tag-size-m 0.2 --robot-tag-size-m 0.12   --resolution 512 --hz 0 --exposure-us 4000 --preview
+
+python3 high_level_policy_spot.py   --hostname 10.0.0.3 --steps 500   --enable-joint-commands   --camera-dual   --camera-main-ip 169.255.0.6   --camera-object-tag-id 7   --camera-robot-tag-id 1   --high-level-policy weights/chair-lab-low-friction/exported/policy.pt
+
+
+bash start_third_camera.sh
+
+
+python third_camera.py

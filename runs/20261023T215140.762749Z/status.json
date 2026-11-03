@@ -1,0 +1,35 @@
+{
+  "finished_utc": "2026-10-23T21:51:49.052383+00:00",
+  "state": "stopped",
+  "frames": 264,
+  "valid_poses": 269,
+  "error": null,
+  "restore_errors": [],
+  "rates_and_timing": {
+    "processed_hz": 39.664363783716176,
+    "object_pose_hz": 39.664363783716176,
+    "robot_pose_hz": 1.0084160283995638,
+    "complete_pose_hz": 1.0084160283995638,
+    "sensor_hz": 59.35479903597456,
+    "roi": [
+      660,
+      454,
+      512,
+      1216
+    ],
+    "mode": "TRACKING BOTH TAGS",
+    "timing_ms": {
+      "read": 4.659280006308109,
+      "convert": 0.12238201452419162,
+      "detect_pose": 18.858980998629704,
+      "publish": 0.24650100385770202,
+      "preview": 0.0,
+      "roi_change": 0.0,
+      "receive_to_publish": 19.280122010968626
+    }
+  },
+  "roi_changes": 1,
+  "discarded_frames": 129,
+  "rejected_payloads": 0,
+  "header_y_corrections": 263
+}

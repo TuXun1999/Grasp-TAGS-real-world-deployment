@@ -1,0 +1,675 @@
+--- git status ---
+On branch Xun-goal-based-dev
+Your branch is ahead of 'origin/Xun-goal-based-dev' by 2 commits.
+  (use "git push" to publish your local commits)
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   scripts/grasp_ranking_play.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/assets/object_catalog.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/rsl_rl/on_policy_runner_grasp_ranking.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/rsl_rl/return_agent_helper.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/agents/rsl_rl_ppo_cfg.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/goal_pose_command.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/event.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/object_management.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/observations.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/scene.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
+
+no changes added to commit (use "git add" and/or "git commit -a") 
+
+
+--- git diff ---
+diff --git a/scripts/grasp_ranking_play.py b/scripts/grasp_ranking_play.py
+index 7852877..93a6870 100644
+--- a/scripts/grasp_ranking_play.py
++++ b/scripts/grasp_ranking_play.py
+@@ -57,13 +57,13 @@ parser.add_argument(
+     help="Use the pre-trained checkpoint from Nucleus.",
+ )
+ parser.add_argument("--real-time", action="store_true", default=False, help="Run in real-time, if possible.")
+-parser.add_argument("--x_range", type=float, nargs=2, default=(-2.0, 2.0), metavar=("X_MIN", "X_MAX"), help="Slider range for X in meters.")
+-parser.add_argument("--y_range", type=float, nargs=2, default=(-2.0, 2.0), metavar=("Y_MIN", "Y_MAX"), help="Slider range for Y in meters.")
++parser.add_argument("--x_range", type=float, nargs=2, default=(-1.0, 1.0), metavar=("X_MIN", "X_MAX"), help="Slider range for X in meters.")
++parser.add_argument("--y_range", type=float, nargs=2, default=(-1.0, 1.0), metavar=("Y_MIN", "Y_MAX"), help="Slider range for Y in meters.")
+ parser.add_argument(
+     "--yaw_range",
+     type=float,
+     nargs=2,
+-    default=(-3.1415926535, 3.1415926535),
++    default=(-3.1415926535/2, 3.1415926535/2),
+     metavar=("YAW_MIN", "YAW_MAX"),
+     help="Slider range for yaw in radians.",
+ )
+@@ -131,18 +131,17 @@ def _obs_append_goal_pose(obs: torch.Tensor, target_object, obj_goal_pos_w: torc
+     obs["policy"][:, -3:] = objGoalPoseLocal.view(1, 3)
+     return obs
+ 
+-def _obj_init_pose_robot_frame(obj_init_pose_w: torch.Tensor, device = "cuda:0") -> torch.Tensor:
+-    # Hard-coded initial robot pose in world frame
+-    robot_init_pos = (-1.0, 0.0, 0.515)
+-    robot_init_quat = (1.0, 0.0, 0.0, 0.0)
+-    num_envs = obj_init_pose_w.shape[0]
+-    robot_base_pos_init = torch.tensor(robot_init_pos, device=device).unsqueeze(0).repeat(num_envs, 1)
+-    robot_quat_inv = quat_inverse_safe(torch.tensor(robot_init_quat, device=device).unsqueeze(0).repeat(num_envs, 1))
++def _obj_init_pose_robot_frame(robot_init_pose_w: torch.Tensor, device = "cuda:0") -> torch.Tensor:
++    # robot_init_pose_w: shape (num_envs, 7), with position (3) + orientation (4)
++    robot_init_pose = robot_init_pose_w.clone().to(device)
++    num_envs = robot_init_pose.shape[0]
++    robot_base_pos_init = robot_init_pose[:, :3]
++    robot_quat_inv = quat_inverse_safe(robot_init_pose[:, 3:])
+ 
+-    # Initialized object initial pose in world frame
+-    obj_init_pose = obj_init_pose_w.clone().to(device) # shape (num_envs, 7), with position (3) + orientation (4)
+-    obj_pos_w_init = obj_init_pose[:, :3]
+-    obj_quat_w_init = obj_init_pose[:, 3:]
++    # Object is fixed at the world origin with identity orientation
++    obj_pos_w_init = torch.zeros((num_envs, 3), dtype=robot_init_pose.dtype, device=device)
++    obj_quat_w_init = torch.zeros((num_envs, 4), dtype=robot_init_pose.dtype, device=device)
++    obj_quat_w_init[:, 0] = 1.0
+ 
+     obj_pos_relative = obj_pos_w_init - robot_base_pos_init.to(device)
+     obj_pos_in_robot_frame = quat_apply(robot_quat_inv.to(device), obj_pos_relative)
+@@ -159,9 +158,9 @@ def _grasp_pose_ranking(return_agent, obj_goal_pose_local, device = "cuda:0"):
+     return_est_list = []
+     for pose_idx in range(len(OBJECT_CATALOG[obj_idx].poses)):
+         pose = OBJECT_CATALOG[obj_idx].poses[pose_idx]
+-        obj_init_pose_w = torch.tensor(pose.position + pose.orientation, device=device)  # (7,)
++        robot_init_pose_w = torch.tensor(pose.position + pose.orientation, device=device)  # (7,)
+         # Initial obj pose in robot frame
+-        obj_init_pose_robot_frame = _obj_init_pose_robot_frame(obj_init_pose_w.unsqueeze(0), device = device)  # (1, 3)
++        obj_init_pose_robot_frame = _obj_init_pose_robot_frame(robot_init_pose_w.unsqueeze(0), device = device)  # (1, 3)
+         
+         # Initial arm joint positions
+         arm_joint_pos_init_list = [pose.joint_positions[joint_name] for joint_name in ARM_JOINT_NAMES_IN_ORDER]
+@@ -658,7 +657,7 @@ def main():
+     normal_quat = base_root_state[3:7].clone().view(1, 4)
+ 
+     green_x_init = float(normal_pos[0, 0].item())
+-    green_y_init = float(normal_pos[0, 1].item() + float(args_cli.green_offset_y))
++    green_y_init = float(normal_pos[0, 1].item())
+     green_yaw_init = _quat_wxyz_to_yaw(normal_quat[0])
+ 
+     gui = _TkChairGUI(
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/assets/object_catalog.py b/source/SuperQ_ALORE/SuperQ_ALORE/assets/object_catalog.py
+index af8df99..183a4a5 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/assets/object_catalog.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/assets/object_catalog.py
+@@ -30,16 +30,16 @@ LEG_JOINT_NAMES: tuple[str, ...] = (
+ CATALOG_PATH = Path(ASSET_DIR) / "objects" / "pre_grasping.yaml"
+ 
+ 
+-# one immutable class for each (object, object pose, joint configuration) tuple defined in the YAML catalog
++# one immutable class for each (object, robot pose, joint configuration) tuple defined in the YAML catalog
+ @dataclass(frozen=True)
+ class PoseEntry:
+-    """One (chair, pose) pair loaded from pre_grasping.yaml."""
++    """One (chair, robot pre-grasp pose) entry loaded from pre_grasping.yaml."""
+     object_id: str
+     pose_id: str
+     asset_path: str
+-    # Chair position relative to env origin (x, y, z) — wxyz quaternion
++    # Robot base position in world frame (x, y, z)
+     position: tuple[float, float, float]
+-    # TODO: ensure that the defined orientation matches with the defintion of RigidObjectCfg in isaaclab (currently assumed to be wxyz)
++    # Robot base orientation in world frame (wxyz)
+     orientation: tuple[float, float, float, float]  # wxyz
+     # All robot joints: arm joints from YAML, leg joints from SPOT defaults
+     joint_positions: dict[str, float]
+@@ -113,17 +113,26 @@ def load_pregrasp_catalog(catalog_path: Path | None = None) -> tuple[ObjectEntry
+         if not poses_raw:
+             raise ValueError(f"Object '{object_id}' must define at least one pose.")
+ 
+-        # for each pose, process the position, orientation, and arm joint configuration, and create a PoseEntry for it. 
++        # for each pose, process the robot position/orientation and arm joint configuration,
++        # and create a PoseEntry for it.
+         # Then create an ObjectEntry for this object containing all its poses.
+         pose_entries: list[PoseEntry] = []
+         for pose_id, pose_data in poses_raw.items():
+-            pos = pose_data.get("position")
+-            ori = pose_data.get("orientation")
++            # New semantics: `position`/`orientation` are robot base pose in world frame.
++            # Backward-compatible parsing for optional explicit key names.
++            pos = pose_data.get("robot_position", pose_data.get("position"))
++            ori = pose_data.get("robot_orientation", pose_data.get("orientation"))
+             jcfg = pose_data.get("joint_configuration")
+             if not isinstance(pos, list) or len(pos) != 3:
+-                raise ValueError(f"Pose '{object_id}/{pose_id}': position must be a 3-element list.")
++                raise ValueError(
++                    f"Pose '{object_id}/{pose_id}': robot position must be a 3-element list "
++                    "(key: robot_position or position)."
++                )
+             if not isinstance(ori, list) or len(ori) != 4:
+-                raise ValueError(f"Pose '{object_id}/{pose_id}': orientation must be a 4-element list (wxyz).")
++                raise ValueError(
++                    f"Pose '{object_id}/{pose_id}': robot orientation must be a 4-element list (wxyz) "
++                    "(key: robot_orientation or orientation)."
++                )
+             if not isinstance(jcfg, list):
+                 raise ValueError(f"Pose '{object_id}/{pose_id}': joint_configuration must be a list.")
+             pose_entries.append(PoseEntry(
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml b/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
+index 0cf66bb..7914b3b 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
+@@ -2,20 +2,33 @@ objects:
+   chair_lab:
+       asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/chair_lab.usdc"
+       decomposition_path: "SuperQ_GRASP/object-models/armchair_with_contact_sensor_outermost_sq_locations.json"
++      # poses:
++      #   back:
++      #     position: [0.0, 0.0, 0.0]
++      #     orientation: [0.0, 0.0, 0.0, 1.0] # match with the RigidBodyCfg
++      #     joint_configuration: [0.00, -1.64, 1.87, 0.0, 1.04, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++      #   handle_right:
++      #     position: [0.15, 0.0, 0.0]
++      #     orientation: [0.707, 0.0, 0.0, 0.707]
++      #     joint_configuration: [0.10, -0.88, 1.36, 0.00, 1.1, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++      #   handle_left:
++      #     position: [0.15, 0.0, 0.0]
++      #     orientation: [0.707, 0.0, 0.0, -0.707]
++      #     joint_configuration: [0.00, -0.85, 1.3, 0.00, 1.02, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
+       poses:
+         back:
+-          position: [0.0, 0.0, 0.0]
+-          orientation: [0.0, 0.0, 0.0, 1.0] # match with the RigidBodyCfg
++        # (-1, 0.0, 0.515)
++          robot_position: [1.0, 0.0, 0.515]
++          robot_orientation: [0.0, 0.0, 0.0, 1.0]
+           joint_configuration: [0.00, -1.64, 1.87, 0.0, 1.04, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
+         handle_right:
+-          position: [0.15, 0.0, 0.0]
+-          orientation: [0.707, 0.0, 0.0, 0.707]
++          robot_position: [0.0, 1.15, 0.515]
++          robot_orientation: [0.707, 0.0, 0.0, -0.707]
+           joint_configuration: [0.10, -0.88, 1.36, 0.00, 1.1, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
+         handle_left:
+-          position: [0.15, 0.0, 0.0]
+-          orientation: [0.707, 0.0, 0.0, -0.707]
++          robot_position: [0.0, -1.15, 0.515]
++          robot_orientation: [0.707, 0.0, 0.0, 0.707]
+           joint_configuration: [0.00, -0.85, 1.3, 0.00, 1.02, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
+-  
+   # chair_1:
+   #   asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/armchair_with_contact_sensor.usda"
+   #   decomposition_path: "SuperQ_GRASP/object-models/armchair_with_contact_sensor_outermost_sq_locations.json"
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/rsl_rl/on_policy_runner_grasp_ranking.py b/source/SuperQ_ALORE/SuperQ_ALORE/rsl_rl/on_policy_runner_grasp_ranking.py
+index a27c4fe..1e2403d 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/rsl_rl/on_policy_runner_grasp_ranking.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/rsl_rl/on_policy_runner_grasp_ranking.py
+@@ -158,14 +158,6 @@ class OnPolicyRunnerGraspRanking():
+             # Update policy
+             loss_dict = self.alg.update()
+ 
+-            # Periodically reset env and distill critic-estimated initial-state returns
+-            obs_after_distill = self.return_agent_helper.train_from_critic(
+-                it=it,
+-                env=self.env,
+-                policy=self.alg.policy,
+-            )
+-            if obs_after_distill is not None:
+-                obs = obs_after_distill
+ 
+             stop = time.time()
+             learn_time = stop - start
+@@ -205,6 +197,13 @@ class OnPolicyRunnerGraspRanking():
+             init_at_random_ep_len=init_at_random_ep_len,
+         )
+ 
++        # After regular PPO training, distill the knowledge to a return estimation agent
++        obs_after_distill = self.return_agent_helper.train_from_critic(
++            it=-1, # Make sure this is treated as the final iteration
++            env=self.env,
++            policy=self.alg.policy,
++        )
++        
+         # NOTE: Ablation study: whether to collect returns from experiments
+         
+         # self.return_agent_helper.bind_gamma(self.alg.gamma)
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/rsl_rl/return_agent_helper.py b/source/SuperQ_ALORE/SuperQ_ALORE/rsl_rl/return_agent_helper.py
+index 5f48140..83c7a42 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/rsl_rl/return_agent_helper.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/rsl_rl/return_agent_helper.py
+@@ -20,7 +20,7 @@ class ReturnAgentHelper:
+         
+         # Return estimation agent (during middle of PPO training) configuration
+         self.return_agent_interval = int(cfg.get("return_agent_interval", 1000)) # By default, only at the end of the training
+-        self.return_agent_train_steps = int(cfg.get("return_agent_train_steps", 1000))
++        self.return_agent_train_steps = int(cfg.get("return_agent_train_steps", 5000))
+         self.return_agent_batch_size = int(cfg.get("return_agent_batch_size", 256))
+         self.return_agent_lr = float(cfg.get("return_agent_lr", 1e-3))
+         self.gamma = float(cfg.get("gamma", 0.99))
+@@ -37,7 +37,7 @@ class ReturnAgentHelper:
+         self.return_agent_optimizer: torch.optim.Optimizer | None = None
+         self.writer: Any = None
+         self.logger_type: str = "tensorboard"
+-        self.disable_logs: bool = True
++        self.disable_logs: bool = False
+         self.log_dir: str | None = None
+         
+         
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/agents/rsl_rl_ppo_cfg.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/agents/rsl_rl_ppo_cfg.py
+index 848ae88..9e752a4 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/agents/rsl_rl_ppo_cfg.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/agents/rsl_rl_ppo_cfg.py
+@@ -44,12 +44,12 @@ class PPORunnerCfg(RslRlOnPolicyRunnerCfg):
+ @configclass
+ class PPORunnerGraspRankingCfg(RslRlOnPolicyRunnerCfg):
+     num_steps_per_env = 24
+-    max_iterations = 6000
+-    save_interval = 1000
++    max_iterations = 8000
++    save_interval = 2000
+     experiment_name = f"Grasp_Ranking"
+     empirical_normalization = False
+     class_name = "OnPolicyRunnerGraspRanking"
+-    return_agent_interval = 6000
++    return_agent_interval = 8000
+     policy = RslRlPpoActorCriticCfg(
+         class_name = "ActorCritic",
+         init_noise_std=1.0,
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/goal_pose_command.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/goal_pose_command.py
+index 291bf3d..328ee2f 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/goal_pose_command.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/goal_pose_command.py
+@@ -169,8 +169,8 @@ class GoalPoseCommand(CommandTerm):
+         self.goal_w[env_ids, 1] = origins[:, 1] + samples[:, 1]
+         self.goal_w[env_ids, 2] = origins[:, 2] + samples[:, 2]
+ 
+-        # Obtain the initial orientations for all objects
+-        _, pose_rot = object_management.get_active_pose_position_orientation_tensors(self._env, env_ids)
++        # Use current active object world orientation as base.
++        pose_rot = object_management.get_active_object_state_attr(self._env, "root_quat_w")[env_ids]
+         
+         # Add the LOCAL yaw offset to the base yaw of the object
+         zeros = torch.zeros(env_ids.numel(), device=self.device, dtype=self.goal_w.dtype)
+@@ -401,7 +401,7 @@ class GoalPoseCommandPLAY(GoalPoseCommand):
+         self.goal_w[env_ids, 1] = origins[:, 1] + sample_y
+         self.goal_w[env_ids, 2] = origins[:, 2] + sample_z
+ 
+-        _, pose_rot = object_management.get_active_pose_position_orientation_tensors(self._env, env_ids)
++        pose_rot = object_management.get_active_object_state_attr(self._env, "root_quat_w")[env_ids]
+         zeros = torch.zeros(env_ids.numel(), device=self.device, dtype=self.goal_w.dtype)
+         sample_yaw_rot = math_utils.quat_from_euler_xyz(zeros, zeros, sample_yaw)
+         self.goal_quat_w[env_ids] = math_utils.quat_mul(sample_yaw_rot, pose_rot)
+\ No newline at end of file
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/event.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/event.py
+index 46e55e7..8f34e78 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/event.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/event.py
+@@ -10,7 +10,6 @@ import isaaclab.sim as sim_utils
+ from isaaclab.assets import Articulation
+ from isaaclab.managers import SceneEntityCfg
+ from isaaclab.utils.math import sample_uniform
+-from isaaclab.utils.math import quat_apply, quat_mul
+ if TYPE_CHECKING:
+     from isaaclab.envs import ManagerBasedEnv
+ 
+@@ -81,7 +80,10 @@ def resample_goal_region_on_reset(
+         goal_term._resample_command(env_ids)
+         return
+ 
+-    raise RuntimeError(f"Unable to resample goal term from candidates: {term_candidates}")
++    raise RuntimeError(
++        f"Unable to resample goal term '{goal_term_name}': expected term to expose "
++        "`resample_on_reset` or `_resample_command`."
++    )
+ 
+ 
+ # (DEPRECATED) Will cause observations to fail
+@@ -153,11 +155,12 @@ def reset_object_and_robot_from_catalog_pose(
+     # List out the active indices for each object
+     # N
+     obj_idx_reset = env.active_object_indices[env_ids_cpu]
+-    pose_idx_reset = env.active_pose_indices[env_ids_cpu]
++
+     # Find the env origins
+     origins = env.scene.env_origins[env_ids]
+ 
+-    # For each object in the selected envs, find the local indices & reset the states
++    # For each object in the selected envs, find the local indices & reset object states.
++    # Catalog pose now encodes robot pose, so object reset no longer uses pose.position/orientation.
+     for obj_id in range(len(OBJECT_CATALOG)):
+         # The rows corresponding to the current object in the selected batch of envs
+         selected_rows = torch.where(obj_idx_reset == obj_id)[0]
+@@ -172,13 +175,9 @@ def reset_object_and_robot_from_catalog_pose(
+         # Reset the object states in the current batch of sub-envs
+         target_object_state = target_object.data.default_root_state[active_env_ids_for_obj].clone()
+ 
+-        for j, row in enumerate(selected_rows.tolist()):
+-            pose_entry: object_management.PoseEntry = OBJECT_CATALOG[obj_id].poses[int(pose_idx_reset[row])]
+-            offset = pose_entry.position[0:2]
+-            target_object_state[j, 0] = origins[row, 0] + offset[0]
+-            target_object_state[j, 1] = origins[row, 1] + offset[1]
+-            quat = pose_entry.orientation  # w, x, y, z
+-            target_object_state[j, 3:7] = torch.tensor(quat, device=target_object_state.device)
++        # Keep active object at env origin with default orientation.
++        target_object_state[:, 0] = origins[selected_rows, 0]
++        target_object_state[:, 1] = origins[selected_rows, 1]
+ 
+         target_object.write_root_state_to_sim(target_object_state, env_ids=active_env_ids_for_obj)
+ 
+@@ -196,6 +195,15 @@ def reset_object_and_robot_from_catalog_pose(
+             target_object.write_root_state_to_sim(inactive_state, env_ids=inactive_env_ids_for_obj)
+     
+ 
++    # Reset robot base pose from catalog (catalog pose is robot world pose in env-local coordinates).
++    robot = env.scene["robot"]
++    robot_state = robot.data.default_root_state[env_ids].clone()
++    robot_pose_local = env.active_robot_pose[env_ids]
++    robot_state[:, 0:3] = origins + robot_pose_local[:, 0:3]
++    robot_state[:, 3:7] = robot_pose_local[:, 3:7]
++    robot_state[:, 7:13] = 0.0
++    robot.write_root_state_to_sim(robot_state, env_ids=env_ids)
++
+     # reset robot joints using the sampled pose-specific joint references
+     arm_joint_ref = object_management.get_active_arm_joint_reference(env, env_ids)
+     for local_i, env_id in enumerate(env_ids.tolist()):
+@@ -493,11 +501,6 @@ def reset_object_physical_properties_grasp_ranking(
+         target_object.root_physx_view.set_material_properties(material_properties, torch.arange(material_properties.shape[0]))
+         target_object.root_physx_view.set_coms(com_values, torch.arange(com_values.shape[0]))
+         
+-def quat_inverse_safe(q: torch.Tensor) -> torch.Tensor:
+-    norm_sq = torch.sum(q * q, dim=-1, keepdim=True)  # (..., 1)
+-    conj = torch.cat([q[..., :1], -q[..., 1:]], dim=-1)
+-    return conj / norm_sq
+-
+ def reset_object_robot_pose_grasp_ranking(
+     env: ManagerBasedEnv,
+     env_ids: torch.Tensor,
+@@ -516,35 +519,21 @@ def reset_object_robot_pose_grasp_ranking(
+         device=target_object.data.default_root_state.device).repeat(len(env_ids), 1),
+         env_ids=env_ids
+     )
+-    # Hard-coded initial robot pose in world frame during training
+-    robot_init_pos = (-1.0, 0.0, 0.515)
+-    robot_init_quat = (1.0, 0.0, 0.0, 0.0)
+-    
+-    num_envs = len(env_ids)
+-    robot_base_pos_init = torch.tensor(robot_init_pos, device=env.device).unsqueeze(0).repeat(num_envs, 1)
+-    robot_base_quat_init = torch.tensor(robot_init_quat, device=env.device).unsqueeze(0).repeat(num_envs, 1)
+-    # Initialized object initial pose in world frame at training
+-    obj_init_pose = OBJECT_CATALOG[object_idx].poses[pose_idx]
+-    obj_pos_w_init = torch.tensor(obj_init_pose.position, device=env.device).unsqueeze(0).repeat(num_envs, 1)
+-    obj_quat_w_init = torch.tensor(obj_init_pose.orientation, device=env.device).unsqueeze(0).repeat(num_envs, 1)
+-    
+-    obj_quat_inv = quat_inverse_safe(obj_quat_w_init)
+-
+-    
+-    # Compute the robot pose in object frame (same as world frame)
+-    robot_pos_relative = robot_base_pos_init - obj_pos_w_init
+-    robot_pos_in_obj_frame = quat_apply(obj_quat_inv, robot_pos_relative)
+-    robot_quat_in_obj_frame = quat_mul(obj_quat_inv, robot_base_quat_init)
+-    
+-    # Set the robot pose in world frame (same as object frame)
++    # Set robot world pose directly from catalog robot pose (env-local -> world by env origins).
++    origins = env.scene.env_origins[env_ids]
++    robot_pose_local = env.active_robot_pose[env_ids]
+     robot = env.scene["robot"]
++    robot_state = robot.data.default_root_state[env_ids].clone()
++    robot_state[:, 0:3] = origins + robot_pose_local[:, 0:3]
++    robot_state[:, 3:7] = robot_pose_local[:, 3:7]
++    robot_state[:, 7:13] = 0.0
+     robot.write_root_state_to_sim(
+-        torch.cat([robot_pos_in_obj_frame, robot_quat_in_obj_frame, torch.zeros(num_envs, 6, device=env.device)], dim=-1),
+-        env_ids=env_ids
++        robot_state,
++        env_ids=env_ids,
+     )
+     
+     # Set the robot arm joints
+-    arm_joint_ref = obj_init_pose.joint_positions
++    arm_joint_ref = OBJECT_CATALOG[object_idx].poses[pose_idx].joint_positions
+     reset_joints_around_grasp_pose(
+         env,
+         env_ids,
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/object_management.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/object_management.py
+index f450912..ec9affa 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/object_management.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/object_management.py
+@@ -57,7 +57,7 @@ def build_target_objects(pool_size = 4096):
+     OBJECT_IDX_ENVS = []
+     POSE_IDX_LOCAL_ENVS = []
+     GRASP_POSE_JOINT_POSITIONS = []
+-    OBJECT_POSE_ENVS = []
++    ROBOT_POSE_ENVS = []
+     # Step 2: Map the pose IDXs to object IDs and pose IDs within that object
+     for pose_idx in pose_idx_global:
+         obj_idx = np.searchsorted(pose_num_cumsum, pose_idx, side='right')
+@@ -70,12 +70,12 @@ def build_target_objects(pool_size = 4096):
+         joint_angle_val = [joint_position[name] for name in ARM_JOINT_NAMES_IN_ORDER]
+         GRASP_POSE_JOINT_POSITIONS.append(joint_angle_val)
+         
+-        # Initial object pose (position + orientation)
+-        obj_init_pos = OBJECT_CATALOG[obj_idx].poses[pose_idx_within_obj].position
+-        obj_init_quat = OBJECT_CATALOG[obj_idx].poses[pose_idx_within_obj].orientation
+-        OBJECT_POSE_ENVS.append(obj_init_pos + obj_init_quat) # Merge the tuples
++        # Initial robot base pose (position + orientation)
++        robot_init_pos = OBJECT_CATALOG[obj_idx].poses[pose_idx_within_obj].position
++        robot_init_quat = OBJECT_CATALOG[obj_idx].poses[pose_idx_within_obj].orientation
++        ROBOT_POSE_ENVS.append(robot_init_pos + robot_init_quat) # Merge the tuples
+         
+-    return OBJECT_IDX_ENVS, POSE_IDX_LOCAL_ENVS, GRASP_POSE_JOINT_POSITIONS, OBJECT_POSE_ENVS
++    return OBJECT_IDX_ENVS, POSE_IDX_LOCAL_ENVS, GRASP_POSE_JOINT_POSITIONS, ROBOT_POSE_ENVS
+ 
+ def ensure_catalog_state(env: ManagerBasedEnv) -> None:
+     """Initialise all per-env catalog tensors on env."""
+@@ -89,7 +89,7 @@ def ensure_catalog_state(env: ManagerBasedEnv) -> None:
+     num_objects = len(OBJECT_CATALOG)
+ 
+     # create the table for envs
+-    OBJECT_IDX_ENVS, POSE_IDX_LOCAL_ENVS, GRASP_POSE_JOINT_POSITIONS, OBJECT_POSE_ENVS = build_target_objects(pool_size = env.num_envs)
++    OBJECT_IDX_ENVS, POSE_IDX_LOCAL_ENVS, GRASP_POSE_JOINT_POSITIONS, ROBOT_POSE_ENVS = build_target_objects(pool_size = env.num_envs)
+     
+     # active_object_indices is the idx of the assigned object in each sub-env
+     env.active_object_indices = torch.tensor(OBJECT_IDX_ENVS, dtype=torch.long, device=env.device)
+@@ -100,8 +100,8 @@ def ensure_catalog_state(env: ManagerBasedEnv) -> None:
+     # Arm joint targets [num_envs, 7], matching ARM_JOINT_NAMES_IN_ORDER
+     env.active_arm_joint_reference = torch.tensor(GRASP_POSE_JOINT_POSITIONS, dtype=torch.float32, device=env.device)
+ 
+-    # object pose targets [num_envs, 7], with position (3) + orientation (4)
+-    env.active_object_pose = torch.tensor(OBJECT_POSE_ENVS, dtype=torch.float32, device=env.device)
++    # robot pose targets [num_envs, 7], with position (3) + orientation (4)
++    env.active_robot_pose = torch.tensor(ROBOT_POSE_ENVS, dtype=torch.float32, device=env.device)
+     # next time when the function is called, the first "if" condition will be true 
+     # and the function will return immediately
+     env._catalog_ready = True
+@@ -140,10 +140,10 @@ def ensure_catalog_state_grasp_ranking(env: ManagerBasedEnv, object_idx: int = N
+     joint_angle_val = [joint_position[name] for name in ARM_JOINT_NAMES_IN_ORDER]
+     GRASP_POSE_JOINT_POSITIONS = [joint_angle_val] * env.num_envs
+ 
+-    # Initial object pose (position + orientation)
+-    obj_init_pos = OBJECT_CATALOG[object_idx].poses[pose_idx].position
+-    obj_init_quat = OBJECT_CATALOG[object_idx].poses[pose_idx].orientation
+-    OBJECT_POSE_ENVS = [obj_init_pos + obj_init_quat] * env.num_envs
++    # Initial robot base pose (position + orientation)
++    robot_init_pos = OBJECT_CATALOG[object_idx].poses[pose_idx].position
++    robot_init_quat = OBJECT_CATALOG[object_idx].poses[pose_idx].orientation
++    ROBOT_POSE_ENVS = [robot_init_pos + robot_init_quat] * env.num_envs
+ 
+     # active_object_indices is the idx of the assigned object in each sub-env
+     env.active_object_indices = torch.tensor(OBJECT_IDX_ENVS, dtype=torch.long, device=env.device)
+@@ -154,8 +154,8 @@ def ensure_catalog_state_grasp_ranking(env: ManagerBasedEnv, object_idx: int = N
+     # Arm joint targets [num_envs, 7], matching ARM_JOINT_NAMES_IN_ORDER
+     env.active_arm_joint_reference = torch.tensor(GRASP_POSE_JOINT_POSITIONS, dtype=torch.float32, device=env.device)
+ 
+-    # object pose targets [num_envs, 7], with position (3) + orientation (4)
+-    env.active_object_pose = torch.tensor(OBJECT_POSE_ENVS, dtype=torch.float32, device=env.device)
++    # robot pose targets [num_envs, 7], with position (3) + orientation (4)
++    env.active_robot_pose = torch.tensor(ROBOT_POSE_ENVS, dtype=torch.float32, device=env.device)
+ 
+     env._catalog_ready = True
+     
+@@ -180,57 +180,6 @@ def get_active_pose_entries(
+     return entries
+ 
+ 
+-def get_active_pose_position_orientation_tensors(
+-    env: ManagerBasedEnv, env_ids: torch.Tensor
+-) -> tuple[torch.Tensor, torch.Tensor]:
+-    """This function converts the catalog selection state into sim-ready tensors. But it is not real-time pose."""
+-
+-    # call the idepmpotent catalog function to ensure all the necessary tensors are initialized
+-    ensure_catalog_state(env)
+-
+-    if env_ids.numel() == 0:
+-        raise ValueError("env_ids must not be empty.")
+-
+-    # obtain the fixed object indices for the input env_ids, 
+-    # which will be used to lookup the assigned pose for each env
+-    fixed_obj_indices = env.active_object_indices[env_ids]
+-    pos = torch.empty((env_ids.numel(), 3), dtype=torch.float32, device=env.device)
+-    rot = torch.empty((env_ids.numel(), 4), dtype=torch.float32, device=env.device)
+-
+-    # iterate through each unique object type present in this batch of env_ids, 
+-    # and update the position and orientation tensors for the envs with the same object together (to save some computation)
+-    for object_index in torch.unique(fixed_obj_indices).tolist():
+-
+-        # mask: [num_envs_in_batch], True for envs with this object, False otherwise
+-        mask = fixed_obj_indices == object_index
+-
+-        # sub_env_ids: [num_envs_with_this_object], the env ids that have the current object
+-        sub_env_ids = env_ids[mask]
+-
+-        # chosen_pose_indices: [num_envs_with_this_object], the sampled pose index for each env with the current object
+-        chosen_pose_indices = env.active_pose_indices[sub_env_ids]
+-
+-        # obtain the pose entries for the current object, 
+-        # which will be used to lookup the position and orientation 
+-        # corresponding to the sampled pose index for each env with the current object
+-        poses = OBJECT_CATALOG[int(object_index)].poses
+-
+-        # only updates the rows in the pos tensor where the mask is True
+-        pos[mask] = torch.tensor(
+-            # iterates through the tensor of pose IDs sampled for this specifc object batch
+-            [poses[int(pose_idx.item())].position for pose_idx in chosen_pose_indices],
+-            dtype=torch.float32,
+-            device=env.device,
+-        )
+-        rot[mask] = torch.tensor(
+-            [poses[int(pose_idx.item())].orientation for pose_idx in chosen_pose_indices],
+-            dtype=torch.float32,
+-            device=env.device,
+-        )
+-
+-    return pos, rot
+-
+-
+ def get_active_arm_joint_reference(
+     env: ManagerBasedEnv, env_ids: torch.Tensor
+ ) -> torch.Tensor:
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/observations.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/observations.py
+index eeb7723..d95bf39 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/observations.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/observations.py
+@@ -392,20 +392,17 @@ def object_idx(
+ def obj_init_pose_in_robot_frame_SE2(
+     env: ManagerBasedRLEnv,
+ ) -> torch.Tensor:
+-    
+-    # Hard-coded initial robot pose in world frame
+-    robot_init_pos = (-1.0, 0.0, 0.515)
+-    robot_init_quat = (1.0, 0.0, 0.0, 0.0)
+-    
+-    robot_base_pos_init = torch.tensor(robot_init_pos, device=env.device).unsqueeze(0).repeat(env.num_envs, 1)
+-    robot_quat_inv = quat_inverse_safe(torch.tensor(robot_init_quat, device=env.device).unsqueeze(0).repeat(env.num_envs, 1))
++    # Catalog pose now stores robot world pose in env-local coordinates.
++    # Object initial world pose is assumed at env origin with identity orientation.
++    robot_pose_local = env.active_robot_pose  # (num_envs, 7)
++    robot_pos_w = env.scene.env_origins + robot_pose_local[:, :3]
++    robot_quat_inv = quat_inverse_safe(robot_pose_local[:, 3:])
+ 
+-    # Initialized object initial pose in world frame
+-    obj_init_pose = env.active_object_pose  # shape (num_envs, 7), with position (3) + orientation (4)
+-    obj_pos_w_init = obj_init_pose[:, :3]
+-    obj_quat_w_init = obj_init_pose[:, 3:]
++    obj_pos_w_init = env.scene.env_origins
++    obj_quat_w_init = torch.zeros((env.num_envs, 4), device=env.device, dtype=robot_pose_local.dtype)
++    obj_quat_w_init[:, 0] = 1.0
+ 
+-    obj_pos_relative = obj_pos_w_init - robot_base_pos_init
++    obj_pos_relative = obj_pos_w_init - robot_pos_w
+     obj_pos_in_robot_frame = quat_apply(robot_quat_inv, obj_pos_relative)
+     obj_quat_in_robot_frame = quat_mul(robot_quat_inv, obj_quat_w_init)
+     # return torch.cat([obj_pos_in_robot_frame, obj_quat_in_robot_frame], dim=-1).to(env.device)  # (num_envs, 7)
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/scene.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/scene.py
+index 35f05c7..23950cc 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/scene.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/scene.py
+@@ -70,9 +70,11 @@ CATALOG_OBJECT_CFGS = create_target_object_cfg()
+ 
+ # Only for the teleoperation environment, where only one object is used
+ def create_target_obj_teleoperation_cfg(object_idx = 0, pose_idx = 0):
+-    # Object init pos & rot
+-    obj_pos = OBJECT_CATALOG[object_idx].poses[pose_idx].position
+-    obj_rot = OBJECT_CATALOG[object_idx].poses[pose_idx].orientation
++    # Object init pos & rot TODO: Adapt it to the new configuration
++    # obj_pos = OBJECT_CATALOG[object_idx].poses[pose_idx].position
++    # obj_rot = OBJECT_CATALOG[object_idx].poses[pose_idx].orientation
++    obj_pos = (0.0, 0.0, 0.0)
++    obj_rot = (1.0, 0.0, 0.0, 0.0)
+     # Construct the object
+     target_obj_cfg = RigidObjectCfg(
+         prim_path=f"/World/envs/env_0/target_object",
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
+index 10fe830..bef7ec1 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
+@@ -581,28 +581,32 @@ class EventCfg:
+     
+ 
+     # reset
+-    reset_base = EventTerm(
+-        func=isaac_mdp.reset_root_state_uniform,
+-        mode="reset",
+-        params={
+-            "pose_range": {
+-                "x": (0.0, 0.0),
+-                "y": (-0.0, 0.0),
+-                "z": (-0.0, -0.0),
+-                "roll": (-0.0, 0.0),
+-                "pitch": (-0.0, 0.0),
+-                "yaw": (0.0, 0.0),
+-            },
+-            "velocity_range": {
+-                "x": (-0.0, 0.0),
+-                "y": (-0.0, 0.0),
+-                "z": (-0.0, 0.0),
+-                "roll": (-0.0, 0.0),
+-                "pitch": (-0.0, 0.0),
+-                "yaw": (-0.0, 0.0),
+-            },
+-        },
+-    )
++    
++    # NOTE: Originally used to reset the robot base. Now, it's handled 
++    # together with the object reset in the `reset_object_and_robot` event.
++    
++    # reset_base = EventTerm(
++    #     func=isaac_mdp.reset_root_state_uniform,
++    #     mode="reset",
++    #     params={
++    #         "pose_range": {
++    #             "x": (0.0, 0.0),
++    #             "y": (-0.0, 0.0),
++    #             "z": (-0.0, -0.0),
++    #             "roll": (-0.0, 0.0),
++    #             "pitch": (-0.0, 0.0),
++    #             "yaw": (0.0, 0.0),
++    #         },
++    #         "velocity_range": {
++    #             "x": (-0.0, 0.0),
++    #             "y": (-0.0, 0.0),
++    #             "z": (-0.0, 0.0),
++    #             "roll": (-0.0, 0.0),
++    #             "pitch": (-0.0, 0.0),
++    #             "yaw": (-0.0, 0.0),
++    #         },
++    #     },
++    # )
+ 
+     # use an atomic function to reset the object and robot together, 
+     # so that we can ensure the consistency between the object pose 

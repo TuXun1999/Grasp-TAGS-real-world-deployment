@@ -1,0 +1,14 @@
+{
+  "state": "failed",
+  "error": "RuntimeError: Both camera workers stopped; inspect per-camera status.json",
+  "cameras": {
+    "19476401": {
+      "error": "RuntimeError: Camera is owned by another process; no takeover attempted",
+      "restore_errors": []
+    },
+    "21440326": {
+      "error": "RuntimeError: Camera is owned by another process; no takeover attempted",
+      "restore_errors": []
+    }
+  }
+}

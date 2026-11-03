@@ -1,0 +1,26 @@
+{
+  "finished_utc": "2026-10-21T19:14:57.902352+00:00",
+  "state": "failed",
+  "frames": 707,
+  "valid_poses": 1410,
+  "error": "Error: arv-device-error-quark: [DeviceTemperature] [DeviceTemperature_FloatVal] [DeviceTemperature_Posn] GigEVision read_register timeout (5)",
+  "restore_errors": [
+    "stop acquisition: arv-device-error-quark: [AcquisitionStop] [AcquisitionStop_Val] GigEVision write_register timeout (5)",
+    "ExposureAuto: arv-device-error-quark: [ExposureAuto] [ExposureAuto] [ExposureAuto] [Continuous] [ExposureAuto_Continuous_Avl] GigEVision read_register timeout (5)",
+    "GainAuto: arv-device-error-quark: [GainAuto] [GainAuto] [GainAuto] [Continuous] [GainAuto_Continuous_Avl] GigEVision read_register timeout (5)",
+    "region: arv-device-error-quark: [OffsetX] [OffsetX_Val] GigEVision write_register timeout (5)",
+    "ExposureTime: arv-device-error-quark: [ExposureTime] [ExposureTime_FloatVal] [ExposureTime_Val] GigEVision write_register timeout (5)",
+    "Gain: arv-device-error-quark: [Gain] [GainDB_Val] [Gain_Val] GigEVision write_register timeout (5)",
+    "IspEnable: arv-device-error-quark: [IspEnable] [IspEnable_Val] GigEVision write_register timeout (5)",
+    "PixelFormat: arv-device-error-quark: [PixelFormat] [PixelFormat] [PixelFormat] [BGRa8] [PixelFormat_BGRa8_Avl] GigEVision read_register timeout (5)",
+    "rate enable: arv-device-error-quark: [AcquisitionFrameRateEnable] [FrameRateEn_Val] GigEVision write_register timeout (5)",
+    "AcquisitionFrameRate: arv-device-error-quark: [AcquisitionFrameRate] [FrameRateHz_Val] [FrameRateNumerator_Val] GigEVision read_register timeout (5)",
+    "rate enable restore: arv-device-error-quark: [AcquisitionFrameRateEnable] [FrameRateEn_Val] GigEVision write_register timeout (5)",
+    "AcquisitionMode: arv-device-error-quark: [AcquisitionMode] [AcquisitionMode] [AcquisitionMode] [MultiFrame] [AcquisitionMode_MultiFrame_Avl] GigEVision read_register timeout (5)",
+    "TriggerMode: arv-device-error-quark: [TriggerMode] [TriggerMode] [TriggerMode_Val] GigEVision write_register timeout (5)",
+    "GainAuto: arv-device-error-quark: [GainAuto] [GainAuto] [GainAuto] [Continuous] [GainAuto_Continuous_Avl] GigEVision read_register timeout (5)",
+    "ExposureAuto: arv-device-error-quark: [ExposureAuto] [ExposureAuto] [ExposureAuto] [Continuous] [ExposureAuto_Continuous_Avl] GigEVision read_register timeout (5)",
+    "readback: arv-device-error-quark: [ExposureAuto] [ExposureAuto] [ExposureAuto_Val] GigEVision read_register timeout (5)",
+    "Restoration verification: arv-device-error-quark: [ExposureAuto] [ExposureAuto] [ExposureAuto_Val] GigEVision read_register timeout (5)"
+  ]
+}

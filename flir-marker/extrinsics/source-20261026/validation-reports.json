@@ -1,0 +1,148 @@
+{
+  "accepted": false,
+  "reference": "/home/adam/repos/flir-apriltag/data/extrinsics/system-calibration-20261024/frozen-candidate-r2.json",
+  "reference_sha256": "4a1294a51ea597b43023a5043355a6c7de6a904e124f70ce99d714221550a79f",
+  "reference_refitted": false,
+  "validation_inputs": [
+    {
+      "path": "/home/adam/repos/flir-apriltag/data/extrinsics/joint-validation-01-20261024T084046Z-quality.json",
+      "sha256": "b13398a9023d77399fdaa8b3c67d91a707da7f8bae2111a2c8f14569697606c9"
+    },
+    {
+      "path": "/home/adam/repos/flir-apriltag/data/extrinsics/joint-validation-02-20261024T084302Z-quality.json",
+      "sha256": "691c3dc586434339873aab29e7c043625903c5ecc85f7e9d20cfa6d7aa5eefae"
+    }
+  ],
+  "camera_checks": {
+    "19476401": {
+      "views": [
+        {
+          "view_id": "validation-01",
+          "samples": 8,
+          "distinct_view": true,
+          "residuals": {
+            "translation_m": [
+              0.008784697242209928,
+              0.006479333591525946,
+              0.0240918813788245,
+              0.02316044382528674,
+              0.010294280513772795,
+              0.024344530083908286,
+              0.012244333094440132,
+              0.015106455497662789
+            ],
+            "rotation_deg": [
+              0.21554373769762178,
+              0.14928386049129333,
+              0.5584357516178742,
+              0.5262913382386146,
+              0.19082919027914202,
+              0.5468896816183054,
+              0.29125861408992704,
+              0.31336082360939577
+            ],
+            "translation_p95_m": 0.02425610303712896,
+            "rotation_p95_deg": 0.5543946271180251,
+            "translation_max_m": 0.024344530083908286,
+            "rotation_max_deg": 0.5584357516178742
+          },
+          "pass": true
+        },
+        {
+          "view_id": "validation-02",
+          "samples": 5,
+          "distinct_view": true,
+          "residuals": {
+            "translation_m": [
+              0.015481425498591071,
+              0.008843489028586093,
+              0.014432438319168656,
+              0.010794747803282425,
+              0.009656074961499105
+            ],
+            "rotation_deg": [
+              0.4094404880860714,
+              0.21409062589243982,
+              0.39526801657094307,
+              0.30090326593177236,
+              0.23216235752865458
+            ],
+            "translation_p95_m": 0.015271628062706589,
+            "rotation_p95_deg": 0.40660599378304574,
+            "translation_max_m": 0.015481425498591071,
+            "rotation_max_deg": 0.4094404880860714
+          },
+          "pass": false
+        }
+      ],
+      "pass": false
+    },
+    "21440326": {
+      "views": [
+        {
+          "view_id": "validation-01",
+          "samples": 8,
+          "distinct_view": true,
+          "residuals": {
+            "translation_m": [
+              0.028863493831703196,
+              0.026255753747706903,
+              0.03739089594037339,
+              0.020072940961224688,
+              0.014280899796925586,
+              0.010458152313059804,
+              0.009444951727265864,
+              0.005464365896512741
+            ],
+            "rotation_deg": [
+              0.6404611317456395,
+              0.5771095693457728,
+              0.9388394993140511,
+              0.6153755323487263,
+              0.4302056844241618,
+              0.4764441475960676,
+              0.34664925162465665,
+              0.25150993867987476
+            ],
+            "translation_p95_m": 0.03440630520233882,
+            "rotation_p95_deg": 0.8344070706651069,
+            "translation_max_m": 0.03739089594037339,
+            "rotation_max_deg": 0.9388394993140511
+          },
+          "pass": false
+        },
+        {
+          "view_id": "validation-02",
+          "samples": 5,
+          "distinct_view": false,
+          "residuals": {
+            "translation_m": [
+              0.01619385404457251,
+              0.005777039101611239,
+              0.015300049995690174,
+              0.007214334084883549,
+              0.005984716517141409
+            ],
+            "rotation_deg": [
+              0.575741094122658,
+              0.21757314637252775,
+              0.5641491949713858,
+              0.2419611635421904,
+              0.20943742487713946
+            ],
+            "translation_p95_m": 0.01601509323479604,
+            "rotation_p95_deg": 0.5734227142924035,
+            "translation_max_m": 0.01619385404457251,
+            "rotation_max_deg": 0.575741094122658
+          },
+          "pass": false
+        }
+      ],
+      "pass": false
+    }
+  },
+  "world_anchor_accepted": false,
+  "world_anchor_reason": "Requires independent changed camera-to-anchor geometry; board movement alone is insufficient",
+  "camera_to_vision_validation_pass": false,
+  "solver_source_sha256": "15ffd1c5103ea0cb78718ba91b0ab8425e37508df8abf980a22f7fac3d0e4d4f"
+}

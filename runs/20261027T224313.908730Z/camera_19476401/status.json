@@ -1,0 +1,13 @@
+{
+  "error": "RuntimeError: Camera is owned by another process; no takeover attempted",
+  "restore_errors": [],
+  "camera_id": "19476401",
+  "state": "failed",
+  "roi_changes": 0,
+  "discarded": 0,
+  "accepted_frames": 0,
+  "rejected_frames": 0,
+  "timeouts": 0,
+  "header_y_corrections": 0,
+  "last_rejection": null
+}

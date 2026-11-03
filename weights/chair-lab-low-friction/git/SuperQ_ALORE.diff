@@ -1,0 +1,91 @@
+--- git status ---
+On branch Xun-goal-based-dev
+Your branch is up to date with 'origin/Xun-goal-based-dev'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
+
+no changes added to commit (use "git add" and/or "git commit -a") 
+
+
+--- git diff ---
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml b/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
+index 8372e34..99f3637 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
+@@ -1,8 +1,26 @@
+ objects:
+   ## Chairs: 
+-  chair_lab:
++  # chair_lab:
++  #     asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/chair-lab.usdc"
++  #     # Weight: 11-12 kg
++  #     poses:
++  #       back:
++  #       # (-1, 0.0, 0.515)
++  #         robot_position: [1.0, 0.0, 0.515]
++  #         robot_orientation: [0.0, 0.0, 0.0, 1.0]
++  #         joint_configuration: [0.00, -1.64, 1.87, 0.0, 1.04, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++  #       handle_right:
++  #         robot_position: [0.0, 1.15, 0.515]
++  #         robot_orientation: [0.707, 0.0, 0.0, -0.707]
++  #         joint_configuration: [0.10, -0.88, 1.36, 0.00, 1.1, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++  #       handle_left:
++  #         robot_position: [0.0, -1.15, 0.515]
++  #         robot_orientation: [0.707, 0.0, 0.0, 0.707]
++  #         joint_configuration: [0.00, -0.85, 1.3, 0.00, 1.02, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++  
++  chair_lab_real:
+       asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/chair-lab.usdc"
+-      # Weight: 11-12 kg
++      # Weight: 11-12 kg, friction: 0.02-0.05
+       poses:
+         back:
+         # (-1, 0.0, 0.515)
+@@ -17,6 +35,7 @@ objects:
+           robot_position: [0.0, -1.15, 0.515]
+           robot_orientation: [0.707, 0.0, 0.0, 0.707]
+           joint_configuration: [0.00, -0.85, 1.3, 0.00, 1.02, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++  
+   # chair_1:
+   #   asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/chair-1.usda"
+   #   # Weight: 5-8 kg
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
+index 67342c9..2131333 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
+@@ -150,17 +150,17 @@ class CommandsCfg:
+         curriculum_initial_yaw_range=(0, 0), # start with no yaw displacement
+         curriculum_yaw_step=math.pi / 18.0, # increase yaw range by 10 degrees on each side per curriculum level
+         curriculum_max_yaw=math.pi / 2.0, # maximum yaw range is 90 degrees
+-        debug_vis=True,
+-        debug_vis_keypoints=True,
++        debug_vis=False,
++        debug_vis_keypoints=False,
+         debug_vis_keypoint_radius=0.04,
+         # if enable_yaw_curriculum is set, then the yaw of the goal pose is not actually used. 
+         # Instead, the curriculum will control the yaw range for sampling the goal pose, and 
+         # the actual yaw value in the command will be reset in the constructor.
+         ranges=mdp.GoalPoseCommandCfg.Ranges(
+-            pos_x=(0.2, 0.2),
+-            pos_y=(-0.0, 0.0),
++            pos_x=(-1.0, 1.0),
++            pos_y=(-1.0, 1.0),
+             pos_z=(0.0, 0.0),
+-            yaw=(0, 0),
++            yaw=(-math.pi/2, math.pi/2),
+         ),
+     )
+ 
+@@ -668,7 +668,7 @@ class EventCfg:
+         mode="reset",
+         params={
+             "mass_range": (11, 12),
+-            "friction_range": (0.15, 0.35),
++            "friction_range": (0.02, 0.05),
+             "com_range": {
+                 "x": (-0.15, 0.15),
+                 "y": (-0.0, 0.0),

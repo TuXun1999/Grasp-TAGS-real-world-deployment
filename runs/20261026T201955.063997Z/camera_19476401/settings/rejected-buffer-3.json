@@ -1,0 +1,16 @@
+{
+  "reason": "ROI header mismatch",
+  "header_roi": [
+    1040,
+    1040,
+    516,
+    936
+  ],
+  "expected_roi": [
+    1040,
+    860,
+    516,
+    936
+  ],
+  "payload_bytes": 482976
+}

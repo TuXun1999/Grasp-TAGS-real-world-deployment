@@ -1,0 +1,103 @@
+{
+  "model": "opencv_pinhole_radtan",
+  "K": [
+    [
+      671.9283066650567,
+      0.0,
+      500.3755187052365
+    ],
+    [
+      0.0,
+      671.3337009840143,
+      277.6389428455784
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "distortion": [
+    0.14156485498385515,
+    -0.4561311244136549,
+    0.0014370362947390225,
+    0.0027522842382582146,
+    0.42378918421713463
+  ],
+  "image_size": [
+    960,
+    540
+  ],
+  "serial": "f1371463",
+  "accepted": true,
+  "quality_checks": {
+    "source_intrinsics_training_passed": true,
+    "source_profile_matches": true,
+    "connected_intrinsics_selected": true
+  },
+  "source_intrinsics_id": "5c1d19cd5305f64ba026c1058286f07e6eefac1841a9085f29f975fec161bb27:l515",
+  "source_calibration_id": "solve-full-20261030T000428Z",
+  "native_intrinsics": {
+    "model": "pinhole",
+    "K": [
+      [
+        1343.8566133301133,
+        0.0,
+        1000.751037410473
+      ],
+      [
+        0.0,
+        1342.6674019680286,
+        555.2778856911568
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "distortion": [
+      0.14156485498385515,
+      -0.4561311244136549,
+      0.0014370362947390225,
+      0.0027522842382582146,
+      0.42378918421713463
+    ],
+    "image_size": [
+      1920,
+      1080
+    ],
+    "training_rms_px": 0.4365079837507361,
+    "coverage": {
+      "span_xy": [
+        0.9289324164390564,
+        0.9052901126720287
+      ],
+      "grid_cells": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "grid_shape": [
+        4,
+        3
+      ]
+    },
+    "training_views": 294,
+    "normal_spread_deg": 125.67932144339872,
+    "excluded_training_views": [],
+    "training_passed": true
+  },
+  "image_source": "standalone_l515_full_fov_jpeg_local_tags",
+  "metric_accuracy_verified": false,
+  "pose_source": "local tag36h11 detection in this JPEG"
+}

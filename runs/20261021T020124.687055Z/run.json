@@ -1,0 +1,32 @@
+{
+  "started_utc": "2026-10-21T02:01:24.871162+00:00",
+  "parameters": {
+    "list": false,
+    "live": true,
+    "image": null,
+    "camera": "169.255.0.6",
+    "calibration": "/home/txramsey/RL/Grasp-TAGS-real-world-deployment/flir-marker/calibration.json",
+    "object_tag_id": 7,
+    "robot_tag_id": 9,
+    "tag_family": "tag36h11",
+    "tag_size_m": 0.2,
+    "object_tag_size_m": 0.2,
+    "robot_tag_size_m": 0.12,
+    "seconds": 300,
+    "fps": 12,
+    "exposure_us": 20000,
+    "gain_db": null,
+    "max_rms_px": 2.0,
+    "min_gap_px": 0.1,
+    "preview": true,
+    "tags_topic": null,
+    "topic": null,
+    "status_topic": null,
+    "frame_id": "flir_camera_optical_frame",
+    "out": "runs/20261021T020124.687055Z",
+    "ros_args": null
+  },
+  "opencv": "4.14.0",
+  "numpy": "2.5.4",
+  "timestamp_kind": "host frame receive time, not synchronized sensor time"
+}

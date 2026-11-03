@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "tags": {
+    "1": {
+      "size_m": 0.12,
+      "size_sigma_m": 0.0005,
+      "metric_enabled": true,
+      "note": "Adam reconfirmed tag1 black-square side120mm (12cm) on30October2026. Supersedes125mm assumption.",
+      "physical_target": "tag36h11-1-original-confirmed-120mm"
+    },
+    "2": {
+      "size_m": 0.146,
+      "size_sigma_m": 0.0005,
+      "fixed": true
+    },
+    "7": {
+      "size_m": 0.2,
+      "size_sigma_m": 0.0005,
+      "metric_enabled": true,
+      "physical_target": "tag36h11-7-original-200mm",
+      "note": "Original200mm black-square tag7."
+    }
+  }
+}

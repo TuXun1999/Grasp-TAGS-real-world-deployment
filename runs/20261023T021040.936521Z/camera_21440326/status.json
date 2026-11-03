@@ -1,0 +1,8 @@
+{
+  "error": "RuntimeError: No new complete frame for five seconds",
+  "restore_errors": [],
+  "camera_id": "21440326",
+  "state": "failed",
+  "roi_changes": 1,
+  "discarded": 0
+}

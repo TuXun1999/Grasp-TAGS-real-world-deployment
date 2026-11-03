@@ -1,0 +1,8 @@
+{
+  "mode": "dual-camera",
+  "main_camera": "Point Grey Research-Blackfly S BFS-PGE-50S5C-19476401",
+  "main_serial": "19476401",
+  "fallback_camera": "169.255.0.6",
+  "fallback_serial": "21440326",
+  "timestamp_kind": "independent host receive timestamps; cameras are not hardware-synchronized"
+}

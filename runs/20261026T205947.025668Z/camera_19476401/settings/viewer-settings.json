@@ -1,0 +1,18 @@
+{
+  "ExposureAuto": "Off",
+  "GainAuto": "Off",
+  "TriggerMode": "Off",
+  "AcquisitionMode": "Continuous",
+  "PixelFormat": "BayerRG8",
+  "ExposureTime": 3994.0,
+  "Gain": 0.0,
+  "AcquisitionFrameRate": 21.95146408362911,
+  "IspEnable": false,
+  "AcquisitionFrameRateEnable": false,
+  "region": [
+    0,
+    0,
+    2448,
+    2048
+  ]
+}

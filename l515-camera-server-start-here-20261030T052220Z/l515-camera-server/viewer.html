@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>L515 · CS1</title>
+<style>body{background:#111820;color:#e7edf5;font:16px system-ui;margin:28px}h1{margin:0}small{color:#afbecd}.views{display:flex;gap:18px;margin:22px 0}.views>div{flex:1}img{width:100%;background:#202c38;border-radius:9px}pre{white-space:pre-wrap;background:#202c38;padding:18px;border-radius:9px}a{color:#85c6ff}</style>
+<h1>RealSense L515 · CS1</h1><small>Native RGB and depth · read-only preview · no fleet extrinsics applied</small>
+<p id="state">Loading…</p><div class="views"><div>Color<img id="rgb"></div><div>Depth · 0.25–9 m<img id="depth"></div></div>
+<pre id="stats"></pre><p>Capture is bounded. After it stops, images are the last captured frames; their age continues increasing.</p>
+<a href="/status">Status JSON</a> · <a href="/calibration">Factory calibration JSON</a>
+<script>async function update(){try{let r=await fetch('/status',{cache:'no-store'}),s=await r.json();document.querySelector('#state').textContent=s.state+' | Last frame age: '+(s.frame_age_s==null?'n/a':s.frame_age_s.toFixed(1)+' s');document.querySelector('#stats').textContent=JSON.stringify(s.summary||s.latest||s,null,2);if(s.frames>0){rgb.src='/color.jpg?t='+Date.now();depth.src='/depth.jpg?t='+Date.now()}}catch(e){document.querySelector('#state').textContent='Viewer unavailable: '+e}}update();setInterval(update,100)</script>

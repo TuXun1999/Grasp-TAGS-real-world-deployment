@@ -1,0 +1,17 @@
+{
+  "header_roi": [
+    816,
+    816,
+    512,
+    1672
+  ],
+  "readback_roi": [
+    816,
+    340,
+    512,
+    1672
+  ],
+  "validation": "fresh OffsetY plus wire X/dimensions/payload; full readback at ROI change",
+  "firmware": "1702.2.1.0",
+  "evidence": "metadata-v3-20261016-004539Z: raw GVSP header and image registration"
+}

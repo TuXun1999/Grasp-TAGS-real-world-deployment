@@ -1,0 +1,8 @@
+{
+  "error": "RuntimeError: Unexpected camera serial; expected 21440326",
+  "restore_errors": [],
+  "camera_id": "21440326",
+  "state": "failed",
+  "roi_changes": 0,
+  "discarded": 0
+}

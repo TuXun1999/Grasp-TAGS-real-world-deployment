@@ -1,0 +1,4 @@
+# Private switch credentials are installed separately with mode 600.
+/flir-switch.env
+__pycache__/
+*.zip

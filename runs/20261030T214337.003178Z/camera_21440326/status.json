@@ -1,0 +1,13 @@
+{
+  "error": "RuntimeError: Camera already at or above 70 C",
+  "restore_errors": [],
+  "camera_id": "21440326",
+  "state": "failed",
+  "roi_changes": 0,
+  "discarded": 0,
+  "accepted_frames": 0,
+  "rejected_frames": 0,
+  "timeouts": 0,
+  "header_y_corrections": 0,
+  "last_rejection": null
+}

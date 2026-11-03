@@ -1,0 +1,6 @@
+# Python 3.12; versions used by the existing RPM pipeline.
+# ROS 2 dependencies are installed with APT (not pip):
+# ros-jazzy-rclpy ros-jazzy-geometry-msgs ros-jazzy-diagnostic-msgs
+# Build/source ros_interfaces/flir_tag_msgs for the two-tag array topic.
+numpy==2.5.4
+opencv-contrib-python==4.14.0.94

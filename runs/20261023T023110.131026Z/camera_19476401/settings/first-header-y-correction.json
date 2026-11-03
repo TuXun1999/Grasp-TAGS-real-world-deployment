@@ -1,0 +1,18 @@
+{
+  "header_roi": [
+    1012,
+    1012,
+    512,
+    1118
+  ],
+  "readback_roi": [
+    1012,
+    596,
+    512,
+    1118
+  ],
+  "camera_id": "19476401",
+  "firmware": "1702.2.1.0",
+  "validation": "fresh full ROI readback plus header X/dimensions and exact payload size",
+  "evidence": "metadata-v3-20261016-004539Z: raw GVSP header and image registration"
+}

@@ -1,0 +1,14 @@
+{
+  "state": "stopped",
+  "error": null,
+  "cameras": {
+    "21440326": {
+      "error": "Error: arv-device-error-quark: Can't connect to device at address '169.254.71.39' (6)",
+      "restore_errors": []
+    },
+    "19476401": {
+      "error": null,
+      "restore_errors": []
+    }
+  }
+}

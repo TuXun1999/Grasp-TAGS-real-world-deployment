@@ -1,0 +1,1350 @@
+--- git status ---
+On branch Xun-goal-based-dev
+Your branch is up to date with 'origin/Xun-goal-based-dev'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   README.md
+	modified:   scripts/robot.py
+	modified:   scripts/wasd_relic_spot.py
+	modified:   scripts/zero_agent_spot.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/__init__.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/agents/rsl_rl_ppo_cfg.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/actions/spot_wasd_actions.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/commands_cfg.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/scene.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/spot_wasd_env.py
+	modified:   source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	scripts/high_level_policy_spot.py
+	scripts/relic_spot_bridge.py
+	scripts/test_high_level_policy_spot.py
+	scripts/test_relic_shutdown.py
+	scripts/test_relic_spot_bridge.py
+	scripts/test_zero_agent_spot.py
+	source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/articulated-chair/
+	source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/meshes/
+	source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/articulated_chair_env_cfg.py
+	source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/articulated_chair.py
+	source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/articulated_chair_goal_pose_command.py
+
+no changes added to commit (use "git add" and/or "git commit -a") 
+
+
+--- git diff ---
+diff --git a/README.md b/README.md
+index 4425120..78061bf 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,83 @@
+ Some useful commands:
+ 
++## ReLIC WASD: simulation and optional real Spot
++
++Simulation only (the default; no robot connection):
++
++```bash
++python3 scripts/wasd_relic_spot.py
++```
++
++To command **both simulation and physical Spot**, configure the SDK credentials
++in `BOSDYN_CLIENT_USERNAME` and `BOSDYN_CLIENT_PASSWORD`, then run:
++
++```bash
++python3 scripts/wasd_relic_spot.py --real-robot --hostname 192.168.80.3
++```
++
++**This flag acquires a lease, powers on Spot, commands standing/open gripper, and
++enables ReLIC joint control.** Use the established deployment setup, clear space,
++and an independent Spot E-stop. Wait for the panel's “Real Spot ready” message
++before selecting a movement key. The worker cannot prompt for credentials.
++
++- Tap W/S for ±x, A/D for ±y, Q/E for ±yaw. Commands remain active after release
++  and focus changes. Defaults are 0.20 m/s and 0.40 rad/s; use `--linear_speed`
++  and `--turn_speed` to change them.
++- Space/Stop commands zero base velocity in both environments; it is **not an
++  emergency stop**. The real robot continues running ReLIC to stand.
++- Reset stops both commands and resets **only simulation**, keeping the panel
++  open. It does not reposition the physical robot or re-latch its arm reference.
++- Esc, window close, or Ctrl-C requests standing followed by stream shutdown,
++  gripper release, arm stow, SDK self-right, power-off, and lease return.
++  Recovery is skipped if already powered off or E-stopped; a failed stow prevents
++  self-right, but still attempts power-off. Keep the recovery area clear.
++- Real inference runs in its own wall-clock 100 Hz process using
++  `SPOT`/`SpotReLICEnvPLAY`, the same classes as `zero_agent_ReLIC_spot.py`.
++  It uses real observations and holds the measured startup arm pose. Simulated
++  observations, arm poses, and predicted joint targets are never sent to Spot.
++- If the panel stops refreshing commands for 0.5 s (including a stalled/paused
++  simulation), the worker commands standing. The old motion cannot automatically
++  resume with a heartbeat; select a new command after the panel recovers. This
++  watchdog does not replace Spot's external E-stop or guarantee balance.
++
++Optional real input/output logging (overwrites the selected file):
++
++```bash
++python3 scripts/wasd_relic_spot.py --real-robot --hostname 192.168.80.3 \
++  --record-policy-trace --policy-trace-log relic_wasd_trace.txt
++```
++
++Hardware-free bridge tests:
++
++```bash
++python3 -m unittest discover -s scripts -p 'test_relic_spot_bridge.py' -v
++```
++
++## Chair pulling: MPC or ReLIC
++
++`zero_agent_spot.py` keeps the existing AprilTag approach, arm positioning, and
++gripper-closing sequence. Without a flag it uses the existing Spot MPC pull loop:
++
++```bash
++python3 scripts/zero_agent_spot.py --hostname 192.168.80.3
++```
++
++To switch to ReLIC **after grasping**, without simulation, a bridge, or logging:
++
++```bash
++python3 scripts/zero_agent_spot.py --hostname 192.168.80.3 --use-relic --steps 500
++```
++
++This commands backward velocity `-0.2 m/s` for approximately five seconds of
++100 Hz ReLIC updates. The default is 100 updates (about one second in ReLIC mode).
++The existing gripper-closing wait is retained; it is not a grasp-success check.
++ReLIC holds the measured arm/gripper positions with joint PD control, rather than
++preserving the SDK's gripper-force controller. Check grasp retention and use an
++external E-stop. ReLIC mode stops joint streaming, releases the gripper, waits
++for arm stow, runs SDK self-right, and requests power-off on completion, Ctrl-C,
++or error. Recovery is skipped when powered off or E-stopped; power-off is still
++attempted if recovery fails. MPC mode retains its existing powered-on end state.
++
+ To start a training:
+ ```bash
+ python scripts/rsl_rl/train.py --task Template-Superq-Alore-v0 --num_envs 4096 --headless
+@@ -80,4 +158,3 @@ python scripts/joint_teleoperation.py \
+ Notes:
+ - This script is intended for keyboard input from a Windows terminal.
+ - The action vector keeps non-arm components fixed while updating Spot arm targets.
+-
+diff --git a/scripts/robot.py b/scripts/robot.py
+index a8769e7..ff2d920 100644
+--- a/scripts/robot.py
++++ b/scripts/robot.py
+@@ -226,7 +226,11 @@ class SPOT:
+             )
+     """Section I: Fundamental functionalities"""
+     def estop(self):
+-        # Emergency stop handling => Self-right the robot
++        # Legacy name: this requests self-right, NOT an emergency stop.
++        self.self_right()
++
++    def self_right(self):
++        """Request the SDK's full-body recovery and wait for completion."""
+         blocking_selfright(self.command_client, timeout_sec=10)
+         
+     def lease_alive(self):
+@@ -368,12 +372,13 @@ class SPOT:
+         # The function to send the se2 synchro velocity command to the robot
+         move_cmd = RobotCommandBuilder.synchro_velocity_command(\
+             v_x=vx, v_y=vy, v_rot=vtheta,\
+-            params=self.get_walking_params(0.6, 1), \
++            #params=self.get_walking_params(0.6, 1), \
++            locomotion_hint=spot_command_pb2.LocomotionHint.HINT_TROT,
+             build_on_command=build_on_command)
+         cmd_id = self.command_client.robot_command(command=move_cmd,\
+                             end_time_secs=time.time() + exec_time)
+         # Wait until the robot reports that it is at the goal.
+-        block_for_trajectory_cmd(self.command_client, cmd_id, timeout_sec=exec_time + 0.5)
++        # block_for_trajectory_cmd(self.command_client, cmd_id, timeout_sec=exec_time + 0.5)
+     
+     def send_pose_command_se2(self, x, y, theta, exec_time = 1.5, frame_name = ODOM_FRAME_NAME):
+         # The function to send the pose command to move the robot to the desired pose
+@@ -424,7 +429,6 @@ class SPOT:
+         # Get the current arm joint angles
+         robot_state = self.state_client.get_robot_state()
+         joint_angles = robot_state.kinematic_state.joint_states
+-        print(joint_angles)
+         arm_joint_angles = []
+         joint_name_list = ["arm0.sh0", "arm0.sh1", "arm0.el0", "arm0.el1", "arm0.wr0", "arm0.wr1", "arm0.f1x"]
+         for joint_angle in joint_angles:
+@@ -523,13 +527,13 @@ class SPOT:
+             self._rotate_minus_rz()
+         elif event.keysym == 'g':
+             self._arm_stow()
+-    def _arm_stow(self):
++    def _arm_stow(self, timeout_sec=3.0):
+         stow = RobotCommandBuilder.arm_stow_command()
+ 
+         # Issue the command via the RobotCommandClient
+         stow_command_id = self.command_client.robot_command(stow)
+ 
+-        block_until_arm_arrives(self.command_client, stow_command_id, 3.0)
++        return block_until_arm_arrives(self.command_client, stow_command_id, timeout_sec)
+         
+     def _move_out(self):
+         self._arm_cylindrical_velocity_cmd_helper('move_out', v_r=VELOCITY_HAND_NORMALIZED)
+@@ -1105,6 +1109,30 @@ class SPOT:
+         if self.activate_thread:
+             self.activate_thread.join()
+ 
++    def shutdown_smooth(self, relic = True):
++        """Stop ReLIC, release/stow, self-right, then request motor power-off.
++
++        Recovery is physical motion, not an E-stop. Never enable motors or
++        clear an E-stop to perform it, and do not add recovery to a dry run.
++        """
++        try:
++            if relic: 
++                # No policy targets may compete with the SDK recovery commands.
++                self.joint_level_control_stop()
++            if (self.enable_joint_commands and self.robot.is_powered_on()
++                    and not self.robot.is_estopped()):
++                self.robot.logger.info("ReLIC shutdown: releasing gripper, stowing arm, then self-righting.")
++                # Release the chair BEFORE arm/body recovery. A synchronized
++                # gripper command replaces full-body joint control; omitted
++                # mobility/arm commands default to SDK safe-stop behavior.
++                self.open_gripper()
++                if not self._arm_stow(timeout_sec=10.0):
++                    raise RuntimeError("Arm stow did not complete; skipping self-right and requesting power-off.")
++                self.self_right()
++        finally:
++            # Recovery failure/timeout must not bypass the power-off attempt.
++            self.power_off()
++
+     def get_current_arm_joint_positions(self):
+         """Return the current seven arm positions in ReLIC command order."""
+         state, _ = self.joint_api_interface.get_latest_state_with_receive_time()
+@@ -1224,7 +1252,76 @@ class SPOT:
+         vec[DOF.HR_KN] = SPOT_DEFAULT_JOINT_POS["hr_kn"]
+         
+         return vec
++    
++    def get_high_level_obs(self):
++        """Build a high-level observation for the robot."""
++        # Placeholder implementation, replace with actual high-level observation logic
++        high_level_obs = {}
++        
++        # Obtain the proprioceptive data from the robot state streaming
++        state, joint_sample_receive_time = self.joint_api_interface.get_latest_state_with_receive_time()
++        curr_pose = state.joint_states.position
++        curr_vel = state.joint_states.velocity
++        curr_kinematic_state = state.kinematic_state
++        # The lightweight streamed state has no frame tree. Fetch a full state
++        # snapshot for hand/body transforms; its timestamp differs from the stream.
++        frame_state = self.state_client.get_robot_state()
++        curr_frame_transforms = frame_state.kinematic_state.transforms_snapshot
++
++        # a_T_b is the pose of b in a: it maps points from frame b into a.
++        # flat_body shares the body origin but is gravity-aligned (no roll/pitch).
++        body_T_hand = get_a_tform_b(
++            curr_frame_transforms, BODY_FRAME_NAME, HAND_FRAME_NAME
++        )
++        vision_T_body = bdSE3Pose.from_proto(curr_kinematic_state.vision_tform_body)
++
++        
++        # Joint velocities & positions
++        curr_pose = torch.tensor(curr_pose, dtype=torch.float32)
++        curr_vel = torch.tensor(curr_vel, dtype=torch.float32)
++        joint_pos = self.real2sim_reorder(curr_pose)
++        joint_vel = self.real2sim_reorder(curr_vel) * 0.05
++
++                
++        # TODO: Body orientation data => body orientation in world frame
++        # body_orientation
++
+         
++        # Find the transformation between vision & body frame
++        body_T_vision = vision_T_body.inverse()
++        curr_body_velocity_vision = curr_kinematic_state.velocity_of_body_in_vision
++        
++        # Find the root angular velocity
++        curr_body_ang_vel = torch.tensor(
++            body_T_vision.rot.transform_point(
++                curr_body_velocity_vision.angular.x,
++                curr_body_velocity_vision.angular.y,
++                curr_body_velocity_vision.angular.z),
++            dtype=torch.float32) * 0.25
++        
++        # NOTE: The last action comes from the buffer provided in the RL environment
++                
++        # End-effector in robot frame
++        ee_pose_in_robot_frame = torch.tensor([
++            body_T_hand.position.x,
++            body_T_hand.position.y,
++            body_T_hand.position.z,
++            body_T_hand.rot.w,
++            body_T_hand.rot.x,
++            body_T_hand.rot.y,
++            body_T_hand.rot.z
++        ], dtype=torch.float32) # dim: 7 (position + quat) for the end-effector link
++        
++        
++        # TODO: Find the object-centric data
++        # (including object to goal transformation and object pose in robot frame)  
++        
++        
++        high_level_obs["joint_pos"] = joint_pos
++        high_level_obs["joint_vel"] = joint_vel
++        high_level_obs["base_ang_vel"] = curr_body_ang_vel
++        high_level_obs["ee_pose_in_robot_frame"] = ee_pose_in_robot_frame
++        return high_level_obs
+         
+     def get_ReLIC_obs(self, return_joint_sample_receive_time=False):
+         """Build a ReLIC observation from one streamed robot-state snapshot.
+@@ -1472,6 +1569,124 @@ class SpotRLEnvPLAY():
+         # Close the robot connection
+         self.robot.power_off()
+ 
++# PolicyCfg order; scaling and joint selection belong to get_high_level_obs().
++OBS_TERMS = (
++    ("joint_pos", 18),
++    ("joint_vel", 18),
++    ("body_orientation", 2),
++    ("base_ang_vel", 3),
++    ("last_action", 9),
++    ("ee_pose_in_robot_frame", 7),
++    ("obj_pose_in_robot_frame", 3),
++    ("obj_to_goal_pos_local", 2),
++    ("obj_to_goal_rot_local", 1),
++)
++
++
++def vector(value, size, name):
++    value = torch.as_tensor(value, dtype=torch.float32, device="cpu").reshape(1, -1)
++    if value.shape != (1, size) or not torch.isfinite(value).all():
++        raise ValueError(f"{name} must contain {size} finite values; got {value.shape}.")
++    return value
++
++
++class HighLevelSpotEnv:
++    """50 Hz high-level actions with a configurable ReLIC update frequency."""
++
++    HIGH_LEVEL_FREQUENCY_HZ = 50.0
++
++    def __init__(self, robot, low_level_env, goal_pose_world, low_level_frequency_hz=100.0):
++        ratio = low_level_frequency_hz / self.HIGH_LEVEL_FREQUENCY_HZ
++        if not math.isfinite(ratio) or ratio < 1 or not math.isclose(ratio, round(ratio), abs_tol=1e-9):
++            raise ValueError("low_level_frequency_hz must be a positive integer multiple of 50 Hz.")
++        self.low_level_updates_per_action = round(ratio)
++        self.low_level_frequency_hz = float(low_level_frequency_hz)
++        self.robot = robot
++        self.low_level_env = low_level_env
++        # Policy/target update cadence only; the SDK joint-stream rate is unchanged.
++        self.low_level_env.control_period_s = 1.0 / self.low_level_frequency_hz
++        self.goal_pose_world = vector(goal_pose_world, 3, "goal_pose_world")
++        self.last_action = torch.zeros((1, 12))
++        self._deadline = time.perf_counter()
++
++    def get_observations(self):
++        # Black-box hardware boundary: no estimated/fabricated sensor values.
++        measured = self.robot.get_high_level_obs()
++        if not isinstance(measured, dict):
++            raise TypeError("get_high_level_obs() must return the documented observation dictionary.")
++        terms = dict(measured)
++        if "object_pose_world" not in terms:
++            raise ValueError("get_high_level_obs() must provide object_pose_world [x, y, yaw].")
++        
++        # TODO: Find the robot's rpy pose in world frame
++        # body_orientation = ObsTerm(
++        #             func = mdp.get_body_orientation,
++        #             noise=Unoise(n_min=-0.1, n_max=0.1),
++        #             scale = 1.0
++        #         ) # dim: 2 (no yaw information)
++        # TODO: Find the object-centric information
++        # # Object pose in robot frame
++        # obj_pose_in_robot_frame = ObsTerm(
++        #     func = mdp.obj_pose_in_robot_frame_SE2,
++        #     scale = 1.0,
++        # ) # dim: 3 (position + yaw) for the target object, SE2
++
++        # # Vector from active object to goal in active object frame.
++        # obj_to_goal_pos_local = ObsTerm(
++        #     func=mdp.obj_to_goal_pos_local,
++        #     params={"goal_term_name": "goal_pose"},
++        #     noise=Unoise(n_min=-0.02, n_max=0.02),
++        #     scale = 1.0,
++        # ) # dim: 2 (only xy components in active object frame, since we want to encourage the agent to align the object to the goal along the ground plane)
++
++        # # Goal orientation represented in active object frame as a yaw angle.
++        # obj_to_goal_rot_local = ObsTerm(
++        #     func=mdp.obj_to_goal_rot_local,
++        #     params={"goal_term_name": "goal_pose"},
++        #     noise=Unoise(n_min=-0.01, n_max=0.01),
++        #     scale = 1.0,
++        # ) # dim: 1 (Yaw error in active object frame)
++        # terms["obj_pose_in_robot_frame"] = obj_pose_in_robot_frame
++        # terms["obj_to_goal_pos_local"] = obj_to_goal_pos_local
++        # terms["obj_to_goal_rot_local"] = obj_to_goal_rot_local
++        # obj = vector(terms["object_pose_world"], 3, "object_pose_world")
++        # delta = self.goal_pose_world - obj
++        # c, s = torch.cos(obj[:, 2]), torch.sin(obj[:, 2])
++        # terms["obj_to_goal_pos_local"] = torch.stack(
++        #     (c * delta[:, 0] + s * delta[:, 1],
++        #      -s * delta[:, 0] + c * delta[:, 1]), dim=1,
++        # )
++        # terms["obj_to_goal_rot_local"] = torch.atan2(
++        #     torch.sin(delta[:, 2]), torch.cos(delta[:, 2]),
++        # )
++        
++        
++        # Same first nine elements and clipping as mdp.last_high_level_action.
++        terms["last_action"] = self.last_action[:, :9].clamp(-100, 100)
++        missing = [name for name, _ in OBS_TERMS if name not in terms]
++        if missing:
++            raise ValueError(f"get_high_level_obs() is missing policy terms: {missing}")
++        
++        
++        return torch.cat([vector(terms[name], size, name) for name, size in OBS_TERMS], dim=1)
++
++    def step(self, action):
++        # [vx, vy, yaw rate, 7 arm deltas, pitch, height], as in the simulation.
++        # The existing ReLIC env fixes torso pitch/height and references arm
++        # deltas to the measured startup grasp pose. Do not scale these twice.
++        action = vector(action, 12, "high-level action").detach().clone()
++        for _ in range(self.low_level_updates_per_action):
++            self.low_level_env.step(action)
++            self._deadline += self.low_level_env.control_period_s
++            remaining = self._deadline - time.perf_counter()
++            if remaining > 0:
++                time.sleep(remaining)
++            else:
++                self._deadline = time.perf_counter()  # Never burst updates to catch up.
++        self.last_action = action
++        return self.get_observations()
++
++
+ class SpotReLICEnvPLAY():
+     
+     # Initialize the necessary attributes
+@@ -1800,7 +2015,7 @@ class SpotReLICEnvPLAY():
+         """Attach or remove the optional browser pose visualizer."""
+         self.joint_pose_visualizer = visualizer
+         
+-    def close(self):
++    def close(self, relic = True):
+         # `zero_agent_ReLIC_spot.py` calls close after its rollout, making this
+         # summary the final latency output of a normal program execution.
+         try:
+@@ -1818,5 +2033,8 @@ class SpotReLICEnvPLAY():
+                         self._policy_trace_file = None
+                 finally:
+                     # A dashboard failure must never keep the robot in joint control.
+-                    self.robot.joint_level_control_stop()
+-                    self.robot.power_off()
++                    self.robot.shutdown_smooth(relic=relic)
++                    
++class SpotHighLevelEnvPLAY():
++    def __init__(self):
++        pass
+diff --git a/scripts/wasd_relic_spot.py b/scripts/wasd_relic_spot.py
+index 5b95bb6..673bd24 100644
+--- a/scripts/wasd_relic_spot.py
++++ b/scripts/wasd_relic_spot.py
+@@ -1,7 +1,7 @@
+ # Copyright (c) 2026
+ # SPDX-License-Identifier: BSD-3-Clause
+ 
+-"""Simulation-only WASD locomotion teleoperation for ReLIC Spot.
++"""WASD ReLIC teleoperation in simulation, optionally mirrored to real Spot.
+ 
+ Controls (the Tk window must have keyboard focus):
+     Tap a movement key to select a continuous command. Releasing it does not stop.
+@@ -15,10 +15,10 @@ Controls (the Tk window must have keyboard focus):
+ """
+ 
+ import argparse
++import math
++import time
+ import tkinter as tk
+ 
+-from isaaclab.app import AppLauncher
+-
+ 
+ # Share the instructions between terminal, --help, and the control panel.
+ CONTROL_HELP = (
+@@ -31,38 +31,47 @@ CONTROL_HELP = (
+     "ESC / close window: quit.",
+ )
+ 
+-parser = argparse.ArgumentParser(
+-    description="Tap-to-move keyboard control of the simulated ReLIC Spot robot.",
+-    epilog="\n".join(CONTROL_HELP),
+-    formatter_class=argparse.RawDescriptionHelpFormatter,
+-)
+-parser.add_argument("--disable_fabric", action="store_true", help="Disable Isaac Fabric.")
+-parser.add_argument("--num_envs", type=int, default=1, help="Must be one for keyboard control.")
+-parser.add_argument("--task", type=str, default="Spot-ReLIC-WASD", help="Gym task to run.")
+-parser.add_argument(
+-    "--linear_speed",
+-    "--motion_speed",
+-    dest="linear_speed",
+-    type=float,
+-    default=0.20,
+-    help="Fixed translation command in m/s when W/A/S/D is selected (--motion_speed is an alias).",
++REAL_CONTROL_HELP = CONTROL_HELP[:4] + (
++    "SPACE / Stop: command zero base velocity in simulation AND real Spot (not an E-stop).",
++    "R / Reset Spot: stop both; reset ONLY the simulation. The real arm reference is unchanged.",
++    "ESC / close window: stop, release/stow, self-right, then request power-off.",
++    "Use an external Spot E-stop. A lost panel heartbeat commands standing after 0.5 s.",
+ )
+-parser.add_argument(
+-    "--turn_speed", type=float, default=0.40,
+-    help="Fixed yaw-rate command in rad/s when Q/E is selected.",
+-)
+-AppLauncher.add_app_launcher_args(parser)
+-args_cli = parser.parse_args()
+-
+-app_launcher = AppLauncher(args_cli)
+-simulation_app = app_launcher.app
+ 
+-import gymnasium as gym
+-import torch
+ 
+-import isaaclab_tasks  # noqa: F401
+-import SuperQ_ALORE.tasks  # noqa: F401
+-from isaaclab_tasks.utils import parse_env_cfg
++def build_parser():
++    parser = argparse.ArgumentParser(
++        description="Tap-to-move ReLIC control; simulation only unless --real-robot is specified.",
++        epilog="\n".join(CONTROL_HELP + (
++            "--real-robot also powers on and commands physical Spot; use an external E-stop.",
++            "In real mode Reset affects only simulation; Space commands both to stand.",
++        )),
++        formatter_class=argparse.RawDescriptionHelpFormatter,
++    )
++    parser.add_argument("--disable_fabric", action="store_true", help="Disable Isaac Fabric.")
++    parser.add_argument("--num_envs", type=int, default=1, help="Must be one for keyboard control.")
++    parser.add_argument("--task", type=str, default="Spot-ReLIC-WASD", help="Gym task to run.")
++    parser.add_argument(
++        "--linear_speed", "--motion_speed", dest="linear_speed", type=float, default=0.20,
++        help="Fixed translation command in m/s when W/A/S/D is selected.",
++    )
++    parser.add_argument(
++        "--turn_speed", type=float, default=0.40,
++        help="Fixed yaw-rate command in rad/s when Q/E is selected.",
++    )
++    parser.add_argument(
++        "--real-robot", "--real_robot", action="store_true",
++        help="ALSO power on real Spot and transmit ReLIC joint commands from its own observations.",
++    )
++    parser.add_argument("--hostname", default="192.168.80.3", help="Real Spot address (only with --real-robot).")
++    parser.add_argument(
++        "--record-policy-trace", action="store_true", help="Record the real robot's grouped ReLIC input/output.",
++    )
++    parser.add_argument(
++        "--policy-trace-log", default="relic_policy_trace.txt",
++        help="Real policy trace path; overwritten when recording is enabled.",
++    )
++    return parser
+ 
+ 
+ class WASDController:
+@@ -70,26 +79,33 @@ class WASDController:
+ 
+     _MOTION_KEYS = frozenset({"w", "a", "s", "d", "q", "e"})
+ 
+-    def __init__(self, linear_speed: float, turn_speed: float) -> None:
++    def __init__(self, linear_speed: float, turn_speed: float, *, real_robot=False, on_command=None) -> None:
+         self._linear_speed = linear_speed
+         self._turn_speed = turn_speed
++        self._on_command = on_command
+         self._active_key: str | None = None
+         # The last selected direction stays active across key releases and
+         # focus changes. Each selection replaces the entire fixed command.
+-        self._command = (0.0, 0.0, 0.0)
++        # [base velocity (3), arm deltas (7), torso command (2)].
++        self._command = (0.0,) * 12
+         self._reset_requested = False
+         self._quit_requested = False
+ 
+         self.root = tk.Tk()
+-        self.root.title("Simulated Spot ReLIC WASD")
++        self.root.title("ReLIC WASD: SIM + REAL SPOT" if real_robot else "Simulated Spot ReLIC WASD")
+         self.root.resizable(False, False)
+         tk.Label(
+             self.root,
+-            text="\n".join(CONTROL_HELP),
++            text="\n".join(REAL_CONTROL_HELP if real_robot else CONTROL_HELP),
+             justify="left",
+             padx=16,
+             pady=12,
+         ).pack()
++        self._status_label = tk.Label(
++            self.root, text="REAL SPOT: connecting; movement disabled" if real_robot else "SIMULATION ONLY",
++            foreground="#b91c1c" if real_robot else "#1f2937", padx=16, pady=4,
++        )
++        self._status_label.pack()
+         key_frame = tk.Frame(self.root, padx=12, pady=4)
+         key_frame.pack()
+         self._key_labels: dict[str, tk.Label] = {}
+@@ -161,7 +177,13 @@ class WASDController:
+         vx = self._linear_speed * (int(key == "w") - int(key == "s"))
+         vy = self._linear_speed * (int(key == "a") - int(key == "d"))
+         yaw_rate = self._turn_speed * (int(key == "q") - int(key == "e"))
+-        self._command = (float(vx), float(vy), float(yaw_rate))
++        self._command = (float(vx), float(vy), float(yaw_rate)) + (0.0,) * 9
++        if self._on_command is not None:
++            # In particular, publish Stop BEFORE a potentially slow sim reset.
++            self._on_command(self._command)
++
++    def set_status(self, message):
++        self._status_label.config(text=message)
+ 
+     def _refresh_label(self) -> None:
+         for key, label in self._key_labels.items():
+@@ -171,14 +193,14 @@ class WASDController:
+                 foreground="#ffffff" if active else "#1f2937",
+                 relief=tk.SUNKEN if active else tk.RAISED,
+             )
+-        vx, vy, yaw_rate = self.command
++        vx, vy, yaw_rate = self.command[:3]
+         selection = f"ACTIVE: {self._active_key.upper()}" if self._active_key else "STOPPED"
+         self._command_label.config(
+             text=f"{selection} | vx={vx:+.2f} m/s  vy={vy:+.2f} m/s  yaw={yaw_rate:+.2f} rad/s"
+         )
+ 
+     @property
+-    def command(self) -> tuple[float, float, float]:
++    def command(self) -> tuple[float, float, float, float, float, float, float, float, float, float, float, float]:
+         """Return the latched command, or zero after Stop or Reset."""
+         return self._command
+ 
+@@ -203,11 +225,19 @@ class WASDController:
+             pass
+ 
+ 
+-def main() -> None:
++def main(args_cli, simulation_app) -> None:
++    import gymnasium as gym
++    import torch
++    import isaaclab_tasks  # noqa: F401
++    import SuperQ_ALORE.tasks  # noqa: F401
++    from isaaclab_tasks.utils import parse_env_cfg
++
+     if args_cli.num_envs != 1:
+         raise ValueError("WASD teleoperation controls one Spot instance; use --num_envs 1.")
+-    if args_cli.linear_speed < 0 or args_cli.turn_speed < 0:
+-        raise ValueError("--linear_speed and --turn_speed must be non-negative.")
++    if not all(math.isfinite(speed) and speed >= 0 for speed in (args_cli.linear_speed, args_cli.turn_speed)):
++        raise ValueError("--linear_speed and --turn_speed must be finite and non-negative.")
++    if args_cli.record_policy_trace and not args_cli.real_robot:
++        raise ValueError("--record-policy-trace requires --real-robot.")
+ 
+     env_cfg = parse_env_cfg(
+         args_cli.task,
+@@ -215,50 +245,105 @@ def main() -> None:
+         num_envs=1,
+         use_fabric=not args_cli.disable_fabric,
+     )
+-    env = gym.make(args_cli.task, cfg=env_cfg)
++    env = controller = real_spot = None
+     # ManagerBasedRLEnv is vectorized: Gym includes the environment batch in
+-    # its action-space shape. The three values are ReLIC's base command; the
+-    # action term internally turns them into final leg joint-position targets.
+-    expected_action_shape = (env.unwrapped.num_envs, 3)
+-    if env.action_space.shape != expected_action_shape:
+-        raise RuntimeError(
+-            "Expected one 3-D ReLIC command per environment "
+-            f"(shape {expected_action_shape}), got {env.action_space}."
+-        )
+-
+-    print("[WASD] Starting simulation-only ReLIC Spot control (tap-to-move).")
+-    print(
+-        f"[WASD] Fixed command speeds: translation {args_cli.linear_speed:.2f} m/s; "
+-        f"rotation {args_cli.turn_speed:.2f} rad/s."
+-    )
+-    for line in CONTROL_HELP:
+-        print(f"[WASD] {line}")
+-    with torch.inference_mode():
+-        env.reset()
+-    controller = WASDController(args_cli.linear_speed, args_cli.turn_speed)
+-
++    # its action-space shape. The 12 inputs are base velocity (3), arm deltas
++    # (7), and torso command (2), as consumed by ReLICWASDJointPositionAction.
+     try:
++        env = gym.make(args_cli.task, cfg=env_cfg)
++        expected_action_shape = (env.unwrapped.num_envs, 12)
++        if env.action_space.shape != expected_action_shape:
++            raise RuntimeError(
++                "Expected one 12-D ReLIC command per environment "
++                f"(shape {expected_action_shape}), got {env.action_space}."
++            )
++        if args_cli.real_robot:
++            from relic_spot_bridge import RealSpotBridge
++
++            real_spot = RealSpotBridge(
++                args_cli.hostname,
++                trace_path=args_cli.policy_trace_log if args_cli.record_policy_trace else None,
++            )
++        mode = f"SIMULATION + REAL SPOT ({args_cli.hostname})" if real_spot else "simulation-only"
++        print(f"[WASD] Starting {mode} ReLIC Spot control (tap-to-move).")
++        print(
++            f"[WASD] Fixed command speeds: translation {args_cli.linear_speed:.2f} m/s; "
++            f"rotation {args_cli.turn_speed:.2f} rad/s."
++        )
++        for line in REAL_CONTROL_HELP if real_spot else CONTROL_HELP:
++            print(f"[WASD] {line}")
++        with torch.inference_mode():
++            env.reset()
++        controller = WASDController(
++            args_cli.linear_speed, args_cli.turn_speed, real_robot=bool(real_spot),
++            on_command=real_spot.publish if real_spot else None,
++        )
++        if real_spot is not None:
++            real_spot.start()
++        next_step_time = time.perf_counter()
+         while simulation_app.is_running() and not controller.should_quit:
+             controller.poll_events()
+             if controller.should_quit:
+                 break
++            if real_spot is not None:
++                for kind, message in real_spot.poll():
++                    print(f"[REAL SPOT] {message}")
++                    controller.set_status(message)
++                    if kind in {"ready", "watchdog"}:
++                        controller._stop_motion()
++                if not real_spot.ready or not env.unwrapped.sim.is_playing():
++                    controller._stop_motion()
++                # Refresh only while the actual GUI/simulation loop is alive.
++                # A paused/hung sim therefore cannot indefinitely latch motion.
++                real_spot.publish(controller.command)
+ 
+             with torch.inference_mode():
+                 if controller.consume_reset():
+                     # Keep reset in the same inference context as stepping:
+                     # IsaacLab may update tensors cached during prior steps.
+                     env.reset()
+-                    print("[WASD] Spot reset; motion stopped. Panel remains open.")
++                    print("[WASD] Simulation reset; motion stopped. Panel remains open.")
++                    next_step_time = time.perf_counter()
+                     continue
+                 actions = torch.tensor(
+                     [controller.command], device=env.unwrapped.device, dtype=torch.float32
+                 )
+                 env.step(actions)
++            if real_spot is not None:
++                # Limit sim playback to real time; the robot's independent
++                # wall-clock loop remains 100 Hz even when rendering is slow.
++                next_step_time += env.unwrapped.step_dt
++                remaining = next_step_time - time.perf_counter()
++                if remaining > 0:
++                    time.sleep(remaining)
++                else:
++                    next_step_time = time.perf_counter()
++    except KeyboardInterrupt:
++        print("[WASD] Interrupted; stopping control.")
+     finally:
+-        controller.close()
+-        env.close()
++        # Hardware shutdown must not depend on Tk or simulator cleanup working.
++        try:
++            if real_spot is not None:
++                real_spot.close()
++        finally:
++            try:
++                if controller is not None:
++                    controller.close()
++            finally:
++                if env is not None:
++                    env.close()
+ 
+ 
+ if __name__ == "__main__":
+-    main()
+-    simulation_app.close()
++    # Keep all Isaac startup behind this guard: the real worker uses spawn and
++    # must be able to import this script without launching another simulator.
++    from isaaclab.app import AppLauncher
++
++    parser = build_parser()
++    AppLauncher.add_app_launcher_args(parser)
++    args_cli = parser.parse_args()
++    app_launcher = AppLauncher(args_cli)
++    try:
++        main(args_cli, app_launcher.app)
++    finally:
++        app_launcher.app.close()
+diff --git a/scripts/zero_agent_spot.py b/scripts/zero_agent_spot.py
+index f488f91..4fb6930 100644
+--- a/scripts/zero_agent_spot.py
++++ b/scripts/zero_agent_spot.py
+@@ -3,78 +3,107 @@
+ #
+ # SPDX-License-Identifier: BSD-3-Clause
+ 
+-"""Script to run an environment with zero action agent."""
+-
+-"""Launch Isaac Sim Simulator first."""
++"""Approach and grasp a chair, then pull backward using Spot MPC or ReLIC."""
+ 
+ import argparse
+ import time
+-from robot import SPOT, SpotRLEnvPLAY
+-import bosdyn
+-import torch
+-# add argparse arguments
+-parser = argparse.ArgumentParser(description="Zero agent for RL policy deployment on SPOT")
+-bosdyn.client.util.add_base_arguments(parser)
+-parser.add_argument(
+-    "--hostname", type=str, default="192.168.80.3", help="Hostname of the robot."
+-)
+-
+-# parse the arguments
+-args_cli = parser.parse_args()
+ 
+ 
++def build_parser():
++    parser = argparse.ArgumentParser(description=__doc__)
++    # Accept the SDK's positional hostname as well as the existing --hostname
++    # spelling, without registering two arguments with the same destination.
++    parser.add_argument("robot_hostname", nargs="?", help="Robot address; alternatively use --hostname.")
++    parser.add_argument("--hostname", help="Robot address (default: 192.168.80.3).")
++    parser.add_argument("-v", "--verbose", action="store_true", help="Print debug-level messages.")
++    parser.add_argument(
++        "--use-relic", action="store_true",
++        help="Use ReLIC after grasping. On exit: release, stow, self-right, then power off.",
++    )
++    parser.add_argument(
++        "--steps", type=int, default=100,
++        help="Number of backward-command updates. ReLIC runs at 100 Hz (100 steps is about 1 s).",
++    )
++    return parser
+ 
+-def main():
+-    """Zero actions agent to deploy the pretrained RL policy."""
+-    # Connect to SPOT
+-    robot = SPOT(args_cli)
+-    robot.lease_alive()
+-    robot.power_on_stand()
+-    
+-    # Create environment
+-    env = SpotRLEnvPLAY(robot)
+ 
+-    # Approach the chair & grasp the chair
+-    # 1. Detect the AprilTag
+-    # 2. Move to the position ahead of the AprilTag (labeled on the chair)
+-    robot.robot.logger.info("Moving to pregrasp location based on AprilTag detection.")
+-    robot.pregrasp_location_apriltag(option="world_object_service")
+-    robot.robot.logger.info("Reached pregrasp location.")
+-    robot.robot.logger.info("Moving to grasp location.")
+-    robot.open_gripper()
+-    # 3. Move the arm to the desired joint angle configuration
+-    robot.arm_joint_control([0.00, -1.64, 1.87, 0.0, 1.04, 0.0, -0.9])
+-    time.sleep(1)
+-    robot.close_gripper()
+-    robot.robot.logger.info("Grasped the chair.")
+-    steps = 0
+-    max_steps = 100  # Define the maximum number of steps
+-    while steps < max_steps:
+-        with torch.inference_mode():
+-            # compute zero actions
+-            actions = torch.zeros((1, 12))
+-            """
+-            actions: base velocity (3) + arm joint (7) + base pose (2: pitch, height)
+-            (Forced to match 12D action space of the pretrained locomotion policy)
+-            """
++def main(args_cli):
++    if args_cli.steps <= 0:
++        raise ValueError("--steps must be positive.")
++    if args_cli.hostname and args_cli.robot_hostname and args_cli.hostname != args_cli.robot_hostname:
++        raise ValueError("Specify the same robot address when using both hostname arguments.")
++    args_cli.hostname = args_cli.hostname or args_cli.robot_hostname or "192.168.80.3"
++    # This flag authorizes joint commands, but streaming starts only when the
++    # ReLIC environment is created AFTER the grasp sequence below.
++    args_cli.enable_joint_commands = args_cli.use_relic
+ 
+-            # set the active arm joints to the reference joint positions for the active pose, 
+-            # so that the arm will hold the desired pose with zero actions
+-            # also notice that we now use relative action, so we send zero delta.
+-            actions[:, 3:10] = torch.zeros_like(actions[:, 3:10]) # command zero delta for the arm joints to hold the arm at the desired pose defined by the active arm joint reference
++    from robot import SPOT, SpotRLEnvPLAY, SpotReLICEnvPLAY
++    import torch
+ 
+-            # Only command the base to be at a suitable height & pitch 
+-            # (roll action not desired)
+-            actions[:, :3] = torch.tensor([-0.2, 0.0, 0.0]) # command a base velocity to move forward after chair reset, to avoid the disturbance from chair reset and keep the grasping pose stable
++    robot = SPOT(args_cli)
++    lease = env = None
++    power_requested = False
++    try:
++        lease = robot.lease_alive()
++        power_requested = True
++        robot.power_on_stand()
+ 
+-            env.step(actions)
+-            steps += 1
++        # Keep the existing SDK/MPC approach and grasp sequence in both modes.
++        robot.robot.logger.info("Moving to pregrasp location based on AprilTag detection.")
++        robot.pregrasp_location_apriltag(option="world_object_service")
++        robot.robot.logger.info("Reached pregrasp location.")
++        robot.robot.logger.info("Moving to grasp location.")
++        robot.open_gripper()
++        robot.arm_joint_control([0.00, -1.64, 1.87, 0.0, 1.04, 0.0, -0.9])
++        time.sleep(1)
++        robot.close_gripper()  # Includes the existing 0.5-second closing wait.
++        robot.robot.logger.info("Gripper closing wait completed; starting backward motion.")
+ 
++        if args_cli.use_relic:
++            # Same controller as zero_agent_ReLIC_spot.py, with no bridge,
++            # visualizer, latency reporting, or policy/observation recording.
++            # The first step latches the measured arm AND closed gripper pose.
++            env = SpotReLICEnvPLAY(
++                robot,
++                enable_latency_reporting=False,
++                enable_observation_logging=False,
++                enable_policy_trace_logging=False,
++            )
++        else:
++            env = SpotRLEnvPLAY(robot)
+ 
+-    # # close the simulator
+-    # env.close()
++        # [vx, vy, yaw rate, seven arm deltas, pitch, height]. Zero arm
++        # deltas hold the grasp pose; the action term handles torso commands.
++        actions = torch.zeros((1, 12))
++        actions[:, 0] = -0.2
++        next_step_time = time.perf_counter()
++        for i in range(args_cli.steps):
++            with torch.inference_mode():
++                env.step(actions)
++            if args_cli.use_relic:
++                # ReLIC needs continuous 100 Hz observations/inference/targets,
++                # not a single SDK velocity request. Do not burst late updates.
++                next_step_time += env.control_period_s
++                remaining = next_step_time - time.perf_counter()
++                if remaining > 0:
++                    time.sleep(remaining)
++                else:
++                    next_step_time = time.perf_counter()
++    finally:
++        try:
++            if args_cli.use_relic and power_requested:
++                if env is not None:
++                    # Same shutdown as the existing ReLIC deployment script,
++                    # including on Ctrl-C or an inference error.
++                    env.close(relic = True)
++                else:
++                    # Construction/approach can fail before env is assigned.
++                    robot.shutdown_smooth()
++            # Preserve MPC's existing behavior: leave Spot powered on.
++        finally:
++            if lease is not None:
++                robot.lease_return()
+ 
+ 
+ if __name__ == "__main__":
+-    # run the main function
+-    main()
++    main(build_parser().parse_args())
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml b/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
+index db97495..d4c1f81 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/pre_grasping.yaml
+@@ -1,22 +1,22 @@
+ objects:
+   ## Chairs: 
+-  chair_lab:
+-      asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/chair-lab.usdc"
+-      # Weight: 11-12 kg
+-      poses:
+-        back:
+-        # (-1, 0.0, 0.515)
+-          robot_position: [1.0, 0.0, 0.515]
+-          robot_orientation: [0.0, 0.0, 0.0, 1.0]
+-          joint_configuration: [0.00, -1.64, 1.87, 0.0, 1.04, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
+-        handle_right:
+-          robot_position: [0.0, 1.15, 0.515]
+-          robot_orientation: [0.707, 0.0, 0.0, -0.707]
+-          joint_configuration: [0.10, -0.88, 1.36, 0.00, 1.1, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
+-        handle_left:
+-          robot_position: [0.0, -1.15, 0.515]
+-          robot_orientation: [0.707, 0.0, 0.0, 0.707]
+-          joint_configuration: [0.00, -0.85, 1.3, 0.00, 1.02, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++  # chair_lab:
++  #     asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/chair-lab.usdc"
++  #     # Weight: 11-12 kg
++  #     poses:
++  #       back:
++  #       # (-1, 0.0, 0.515)
++  #         robot_position: [1.0, 0.0, 0.515]
++  #         robot_orientation: [0.0, 0.0, 0.0, 1.0]
++  #         joint_configuration: [0.00, -1.64, 1.87, 0.0, 1.04, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++  #       handle_right:
++  #         robot_position: [0.0, 1.15, 0.515]
++  #         robot_orientation: [0.707, 0.0, 0.0, -0.707]
++  #         joint_configuration: [0.10, -0.88, 1.36, 0.00, 1.1, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++  #       handle_left:
++  #         robot_position: [0.0, -1.15, 0.515]
++  #         robot_orientation: [0.707, 0.0, 0.0, 0.707]
++  #         joint_configuration: [0.00, -0.85, 1.3, 0.00, 1.02, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
+   # chair_1:
+   #   asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/chair-1.usda"
+   #   # Weight: 5-8 kg
+@@ -52,7 +52,23 @@ objects:
+   #       robot_orientation: [0.707, 0.0, 0.0, 0.707]
+   #       joint_configuration: [0.00, -1.3, 1.87, 0.00, 0.96, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x 
+   
+-
++  chair_articulated:
++      asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/articulated-chair/qivi.usdc"
++      # Weight: 11-12 kg
++      poses:
++        back:
++        # (-1, 0.0, 0.515)
++          robot_position: [-1.0, 0.0, 0.515]
++          robot_orientation: [1.0, 0.0, 0.0, 0.0]
++          joint_configuration: [0.00, -1.64, 1.87, 0.0, 1.04, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++        # handle_right:
++        #   robot_position: [0.0, 1.15, 0.515]
++        #   robot_orientation: [0.707, 0.0, 0.0, -0.707]
++        #   joint_configuration: [0.10, -0.88, 1.36, 0.00, 1.1, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++        # handle_left:
++        #   robot_position: [0.0, -1.15, 0.515]
++        #   robot_orientation: [0.707, 0.0, 0.0, 0.707]
++        #   joint_configuration: [0.00, -0.85, 1.3, 0.00, 1.02, 0.00, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
+ 
+   # cart_1:
+   #   asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/cart-1-fixed.usdc"
+@@ -110,25 +126,25 @@ objects:
+   # Walker_1:
+   # # NOTE: very high success rate on grasp pose 1
+   #   asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/walker-1.usd"
+-  #   # Weight: 3 - 5 kg, com: 0.05
++  #   # Weight: 5 - 8 kg, com: 0.05, friction: 0.02-0.05
+   #   poses:
+   #     handle_right:
+   #       robot_position: [-1.0, 0.0, 0.515]
+   #       robot_orientation: [1.0, 0.0, 0.0, 0.0]
+   #       joint_configuration: [0.00, -1.2, 1.87, 0.0, 0.845, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
+-      # handle_left:
+-      #   robot_position: [1.0, 0.0, 0.515]
+-      #   robot_orientation: [0.0, 0.0, 0.0, 1.0]
+-      #   joint_configuration:  [0.00, -1.2, 1.87, 0.0, 0.845, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
+-      # bar:
+-      #   robot_position: [0.0, -1.1, 0.515]
+-      #   robot_orientation: [0.707, 0.0, 0.0, 0.707]
+-      #   joint_configuration: [0.00, -0.42, 1.41, 0.00, 0.71, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x 
++  #     handle_left:
++  #       robot_position: [1.0, 0.0, 0.515]
++  #       robot_orientation: [0.0, 0.0, 0.0, 1.0]
++  #       joint_configuration:  [0.00, -1.2, 1.87, 0.0, 0.845, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x
++  #     bar:
++  #       robot_position: [0.0, -1.1, 0.515]
++  #       robot_orientation: [0.707, 0.0, 0.0, 0.707]
++  #       joint_configuration: [0.00, -0.42, 1.41, 0.00, 0.71, 0.0, -0.9] # sh0, sh1, el0, el1, wr0, wr1, f1x 
+   
+   
+   # Walker_2:
+   #   asset_path: "source/SuperQ_ALORE/SuperQ_ALORE/assets/objects/walker-2.usd"
+-  #   # Weight: 3 - 5 kg, com: 0.05
++  #   # Weight: 5 - 8 kg, com: 0.05
+   #   poses:
+   #     handle_left:
+   #       robot_position: [-1.1, -0.1, 0.515]
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/__init__.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/__init__.py
+index 6981bc5..a59f786 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/__init__.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/__init__.py
+@@ -24,6 +24,20 @@ gym.register(
+     },
+ )
+ 
++# Articulated QiVi-chair training environment.  This is intentionally a
++# separate registration so existing rigid-object training runs are unchanged.
++gym.register(
++    id="Template-Superq-Alore-Articulated-Chair-v0",
++    entry_point="isaaclab.envs:ManagerBasedRLEnv",
++    disable_env_checker=True,
++    kwargs={
++        "env_cfg_entry_point": f"{__name__}.articulated_chair_env_cfg:ArticulatedChairEnvCfg",
++        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:ArticulatedChairPPORunnerCfg",
++        "rsl_rl_grasp_ranking_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PPORunnerGraspRankingCfg",
++        "rsl_rl_superqalore_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PPOSuperQALORERunnerCfg",
++    },
++)
++
+ gym.register(
+     id="Template-Superq-Alore-Play-v0",
+     entry_point="isaaclab.envs:ManagerBasedRLEnv",
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/agents/rsl_rl_ppo_cfg.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/agents/rsl_rl_ppo_cfg.py
+index 3cd2de6..05dda93 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/agents/rsl_rl_ppo_cfg.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/agents/rsl_rl_ppo_cfg.py
+@@ -41,6 +41,26 @@ class PPORunnerCfg(RslRlOnPolicyRunnerCfg):
+         max_grad_norm=1.0,
+     )
+ 
++
++@configclass
++class ArticulatedChairPPORunnerCfg(PPORunnerCfg):
++    """PPO settings for the articulated-chair task.
++
++    Use a log-parameterized action-noise standard deviation.  Unlike the
++    legacy scalar parameter, it cannot become negative during PPO updates.
++    """
++
++    experiment_name = "SuperQ_ALORE_ArticulatedChair"
++    policy = RslRlPpoActorCriticCfg(
++        class_name="ActorCritic",
++        init_noise_std=1.0,
++        noise_std_type="log",
++        actor_hidden_dims=[512, 256, 128],
++        critic_hidden_dims=[512, 256, 128],
++        activation="elu",
++    )
++
++
+ @configclass
+ class PPORunnerGraspRankingCfg(RslRlOnPolicyRunnerCfg):
+     num_steps_per_env = 24
+@@ -113,4 +133,4 @@ class PPOSuperQALORERunnerCfg(RslRlOnPolicyRunnerCfg):
+         desired_kl=0.01,
+         max_grad_norm=1.0,
+         # normalize_advantage_per_mini_batch=True, NOTE: not significant
+-    )
+\ No newline at end of file
++    )
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/actions/spot_wasd_actions.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/actions/spot_wasd_actions.py
+index f7cbd0a..06d093e 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/actions/spot_wasd_actions.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/actions/spot_wasd_actions.py
+@@ -3,9 +3,9 @@
+ 
+ """Object-free joint-position action for the ReLIC Spot policy.
+ 
+-The user input is a base-velocity command ``[vx, vy, yaw_rate]``. ReLIC turns
+-that command into its 12 leg-joint position targets, which this term applies to
+-the articulation. The policy continues to receive its native 84-D observation.
++The 12-D input contains base velocity (3), arm deltas (7), and torso commands
++(2). This term builds ReLIC's native 84-D observation, scales its 12 leg
++outputs into joint-position targets, and applies the arm targets separately.
+ """
+ 
+ from __future__ import annotations
+@@ -19,6 +19,7 @@ from isaaclab.managers import ActionTerm, ActionTermCfg
+ from isaaclab.utils import configclass
+ from isaaclab.utils.io.torchscript import load_torchscript_model
+ from isaaclab.envs.mdp.actions import JointAction
++from isaaclab.envs.mdp.actions import JointActionCfg
+ 
+ from SuperQ_ALORE.assets import ASSET_DIR
+ import os
+@@ -158,13 +159,16 @@ class ReLICWASDJointPositionAction(JointAction):
+         # Extract the base pose command (pitch and height, roll is set to be zero)
+         base_pose = actions[:, 10:12] # dim: 2 (pitch, height)
+         base_pose[:, 0] = 0.0 # zero roll command, which is not desired for the task
+-        base_pose[:, 1] = 0.55 # force the height
++        base_pose[:, 1] = self.cfg.base_height # force the height
++        
+         # The joint angles to command for the arm
+         arm_actions = torch.zeros_like(arm_actions_delta, device=arm_actions_delta.device) # dim: 7, which is the target joint position for the arm joints
+ 
+         # assign per-env active arm joint reference
+-        default_arm_ref = [OBJECT_TELEOPERATION_INFO[1][key] for key in ARM_JOINT_NAMES_IN_ORDER]
+-        arm_reference = torch.tensor(default_arm_ref, device=actions.device).unsqueeze(0).expand(self.num_envs, -1)
++        default_arm_ref = [self.cfg.arm_joint_position[name] for name in self._arm_joint_names]
++        arm_reference = torch.tensor(
++            default_arm_ref, device=actions.device, dtype=actions.dtype
++        ).unsqueeze(0).expand(self.num_envs, -1)
+         
+         
+         # Gripper joint set as constantly open so gripper can stay open
+@@ -196,6 +200,8 @@ class ReLICWASDJointPositionAction(JointAction):
+         # Execute the action directly (according to ALORE)
+         self._arm_raw_actions[:] = arm_actions
+         self._arm_processed_actions[:] = self._arm_raw_actions.clone()
++    
++    
+     @property
+     def arm_raw_actions(self) -> torch.Tensor:
+         """Get the raw arm actions."""
+@@ -207,16 +213,19 @@ class ReLICWASDJointPositionAction(JointAction):
+         return self._arm_processed_actions
+ 
+ @configclass
+-class ReLICWASDJointPositionActionCfg(ActionTermCfg):
++class ReLICWASDJointPositionActionCfg(JointActionCfg):
+     """Configuration for object-free ReLIC leg-joint position control."""
+ 
+     class_type: type[ActionTerm] = ReLICWASDJointPositionAction
+ 
+     arm_joint_names: tuple[str, ...] = MISSING
++    leg_joint_names: dict[str, list[str]] = MISSING
+     arm_joint_position: dict[str, float] = MISSING
+     """Absolute arm targets in radians, also used in ReLIC's pose command."""
+     locomotion_policy_path: str = f"{ASSET_DIR}/spot/pretrained_relic/policy.pt"
+     locomotion_obs_group: str = "locomotion_policy"
+     low_level_update_decimation: int = 2
+-    leg_action_scale: float = 0.2
+-    base_height_m: float = 0.55
++    
++    use_default_offset: bool = True
++    
++    base_height: float = 0.55
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/commands_cfg.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/commands_cfg.py
+index a2a7624..5be7cc9 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/commands_cfg.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/commands/commands_cfg.py
+@@ -145,4 +145,3 @@ class ObjectUniformVelocityRobotFrameCommandCfg(CommandTermCfg):
+     # Set the scale of the visualization markers to (0.5, 0.5, 0.5)
+     goal_vel_visualizer_cfg.markers["arrow"].scale = (0.5, 0.5, 0.5)
+     current_vel_visualizer_cfg.markers["arrow"].scale = (0.5, 0.5, 0.5)
+-
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/scene.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/scene.py
+index dec704a..915669b 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/scene.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/mdp/scene.py
+@@ -1,7 +1,9 @@
+ import isaaclab.sim as sim_utils
+ from isaaclab.assets import RigidObjectCfg
+ from isaaclab.assets import ArticulationCfg
++from isaaclab.actuators import ImplicitActuatorCfg
+ import isaaclab.utils.math as math_utils
++from pathlib import Path
+ from SuperQ_ALORE.assets.object_catalog import ARM_JOINT_NAMES_IN_ORDER, OBJECT_CATALOG
+ import numpy as np
+ # Default configurations for the object
+@@ -68,6 +70,82 @@ def create_target_object_cfg():
+ CATALOG_OBJECT_CFGS = create_target_object_cfg()
+ 
+ 
++# -----------------------------------------------------------------------------
++# Articulated-chair scene asset
++# -----------------------------------------------------------------------------
++# Keep this configuration separate from ``CATALOG_OBJECT_CFGS``.  The rigid-body
++# environments intentionally continue to spawn the full catalog of
++# ``RigidObjectCfg`` instances above.
++ARTICULATED_CHAIR_USD_PATH = str(
++    Path(__file__).resolve().parents[4] / "assets" / "objects" / "articulated-chair" / "qivi.usdc"
++)
++
++# ``frame`` is the common parent of the QiVi seat and back.  It is the stable
++# upper-assembly reference used by the articulated-chair environment for
++# object-pose observations, commands, rewards, and success checks.
++ARTICULATED_CHAIR_UPPER_BODY_NAME = "frame"
++
++# The authored QiVi frame pose at zero joint configuration, expressed in the
++# articulation-root frame.  This is only used to form the fixed pre-grasp
++# observation; live tracking always reads the simulated ``frame`` link pose.
++ARTICULATED_CHAIR_UPPER_BODY_INITIAL_POS_B = (0.0, 0.0, 0.3897)
++
++
++def create_articulated_target_object_cfg() -> ArticulationCfg:
++    """Create the free-base QiVi chair articulation used by the chair task.
++
++    The USD supplies the collision shapes, masses, and joint limits.  The
++    joints are deliberately passive in this task while a copied instance is
++    spawned for every vectorized environment.
++    """
++
++    return ArticulationCfg(
++        prim_path="{ENV_REGEX_NS}/target_object",
++        spawn=sim_utils.UsdFileCfg(
++            usd_path=ARTICULATED_CHAIR_USD_PATH,
++            rigid_props=sim_utils.RigidBodyPropertiesCfg(
++                rigid_body_enabled=True,
++                disable_gravity=False,
++                linear_damping=0.0,
++                angular_damping=0.0,
++                max_depenetration_velocity=2.0,
++            ),
++            articulation_props=sim_utils.ArticulationRootPropertiesCfg(
++                enabled_self_collisions=False,
++                fix_root_link=False,
++                # Benchmark configuration for the intact 20-body, 19-joint
++                # chair at 200 Hz: 12 position / 4 velocity iterations.
++                solver_position_iteration_count=12,
++                solver_velocity_iteration_count=4,
++                sleep_threshold=0.0,
++            ),
++            # Required when the same USD is instantiated under every
++            # environment namespace.
++            copy_from_source=True,
++        ),
++        # The wheel geometry reaches slightly below the authored root frame;
++        # this offset matches the supplied chair reference configuration.
++        init_state=ArticulationCfg.InitialStateCfg(
++            pos=(0.0, 0.0, 0.02),
++            joint_pos={".*": 0.0},
++            joint_vel={".*": 0.0},
++        ),
++        soft_joint_pos_limit_factor=1.0,
++        # ArticulationCfg requires every joint to be assigned to an actuator
++        # group, even though this task never commands chair joints.  This
++        # all-joint, zero-gain implicit actuator fulfils that requirement
++        # without applying any drive force/torque: the chair remains a fully
++        # passive articulated object whose joints move only through contact,
++        # gravity, and the joint properties authored in the USD.
++        actuators={
++            "passive_joints": ImplicitActuatorCfg(
++                joint_names_expr=[".*"],
++                stiffness=0.0,
++                damping=0.0,
++            ),
++        },
++    )
++
+ # Only for the teleoperation environment, where only one object is used
+ def create_target_obj_teleoperation_cfg(object_idx = 0, pose_idx = 0):
+     # Object init pos & rot
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/spot_wasd_env.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/spot_wasd_env.py
+index 3157cc5..cc73091 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/spot_wasd_env.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/spot_wasd_env.py
+@@ -18,7 +18,7 @@ from isaaclab.terrains import TerrainImporterCfg
+ from isaaclab.utils import configclass
+ from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
+ 
+-from SuperQ_ALORE.assets.spot.constants import ARM_JOINT_NAMES
++from SuperQ_ALORE.assets.spot.constants import ARM_JOINT_NAMES, LEG_JOINT_NAMES
+ from SuperQ_ALORE.assets.spot.spot import SPOT_ARM_CFG
+ from . import mdp
+ from .mdp.scene import OBJECT_TELEOPERATION_INFO
+@@ -70,12 +70,15 @@ class SpotWASDSceneCfg(InteractiveSceneCfg):
+ 
+ @configclass
+ class ActionsCfg:
+-    """Expose ReLIC's base-velocity command; the term executes joint targets."""
++    """Expose the 12-D base/arm/torso command; the term executes joint targets."""
+ 
+     relic_joint_position = mdp.ReLICWASDJointPositionActionCfg(
+         asset_name="robot",
++        joint_names=["[fh].*"],
+         arm_joint_names=tuple(ARM_JOINT_NAMES),
++        leg_joint_names=LEG_JOINT_NAMES,
+         arm_joint_position=_WASD_ARM_JOINT_POS,
++        scale = 0.2,
+         low_level_update_decimation=2,
+     )
+ 
+@@ -163,6 +166,6 @@ class SpotWASDEnvCfg(ManagerBasedRLEnvCfg):
+         self.episode_length_s = 120.0
+         self.sim.dt = 1 / 200
+         self.sim.render_interval = self.decimation
+-        self.viewer.eye = (5.0, -5.0, 3.0)
++        self.viewer.eye = (5.0, 5.0, 3.0)
+         self.scene.robot = SPOT_ARM_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+         self.scene.robot.spawn.joint_drive.gains.stiffness = None
+diff --git a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
+index 358077d..155cba9 100644
+--- a/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
++++ b/source/SuperQ_ALORE/SuperQ_ALORE/tasks/manager_based/superq_alore/superq_alore_env_cfg.py
+@@ -667,12 +667,12 @@ class EventCfg:
+         func=mdp.reset_object_physical_properties,
+         mode="reset",
+         params={
+-            "mass_range": (11, 12),
++            "mass_range": (5, 8),
+             "friction_range": (0.15, 0.35),
+             "com_range": {
+-                "x": (-0.15, 0.15),
++                "x": (-0.05, 0.05),
+                 "y": (-0.0, 0.0),
+-                "z": (-0.15, 0.15),
++                "z": (-0.05, 0.05),
+             },
+         },
+     )

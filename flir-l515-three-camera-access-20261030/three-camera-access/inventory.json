@@ -1,0 +1,59 @@
+{
+  "cameras": {
+    "flir-5mp": {
+      "serial": "19476401",
+      "kind": "flir",
+      "host": "rpm",
+      "exposure": {
+        "exposure_us": 8333,
+        "gain": 3.79962,
+        "gain_unit": "dB",
+        "measured_exposure_us": 8337.0,
+        "iso_readback": null,
+        "normalization_run": "/home/adam/repos/flir-apriltag/data/fleet-exposure/normalize-20261029T153454Z",
+        "control_readback_exposure_us": 8337.0,
+        "reported_exposure_source": "hardware_control_readback"
+      },
+      "fps": 4
+    },
+    "flir-12mp": {
+      "serial": "21440326",
+      "kind": "flir",
+      "host": "rpm",
+      "exposure": {
+        "exposure_us": 8333,
+        "gain": 14.9982,
+        "gain_unit": "dB",
+        "measured_exposure_us": 8338.0,
+        "iso_readback": null,
+        "normalization_run": "/home/adam/repos/flir-apriltag/data/fleet-exposure/normalize-20261029T153454Z",
+        "control_readback_exposure_us": 8338.0,
+        "reported_exposure_source": "hardware_control_readback"
+      },
+      "fps": 4
+    },
+    "l515": {
+      "serial": "f1371463",
+      "kind": "realsense",
+      "host": "cs1",
+      "exposure": {
+        "exposure_us": 8300,
+        "gain": 1576.0,
+        "gain_unit": "UVC",
+        "measured_exposure_us": 8300.0,
+        "iso_readback": null,
+        "normalization_run": "/home/adam/repos/flir-apriltag/data/fleet-exposure/normalize-usb-20261029T154347Z",
+        "control_readback_exposure_us": 8300.0,
+        "reported_exposure_source": "hardware_control_readback"
+      },
+      "fps": 30
+    }
+  },
+  "addresses": {
+    "flir-5mp": "10.0.0.51",
+    "flir-12mp": "10.0.0.52",
+    "cs1": "10.0.0.211",
+    "receiver": "http://10.0.0.20:8790"
+  },
+  "l515_rgb_only": true
+}

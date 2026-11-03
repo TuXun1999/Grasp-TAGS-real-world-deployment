@@ -1,0 +1,8 @@
+{
+  "mode": "dual-camera",
+  "main_camera": "169.255.0.6",
+  "main_serial": "19476401",
+  "fallback_camera": "169.254.71.39",
+  "fallback_serial": "21440326",
+  "timestamp_kind": "independent host receive timestamps; cameras are not hardware-synchronized"
+}

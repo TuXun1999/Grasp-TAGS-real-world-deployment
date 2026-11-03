@@ -1,0 +1,24 @@
+{
+  "started_utc": "2026-10-20T01:46:07.349080+00:00",
+  "parameters": {
+    "list": false,
+    "live": true,
+    "image": null,
+    "camera": "169.255.0.6",
+    "calibration": "/home/txramsey/RL/SuperQ_ALORE/scripts/flir-marker-standalone/calibration.json",
+    "tag_id": 7,
+    "tag_family": "tag36h11",
+    "tag_size_m": 0.2,
+    "seconds": 10.0,
+    "fps": 12.0,
+    "exposure_us": 20000.0,
+    "gain_db": null,
+    "max_rms_px": 2.0,
+    "min_gap_px": 0.1,
+    "preview": true,
+    "out": "runs/20261020T014607.348239Z"
+  },
+  "opencv": "4.14.0",
+  "numpy": "2.5.4",
+  "timestamp_kind": "host processing time, not synchronized sensor time"
+}

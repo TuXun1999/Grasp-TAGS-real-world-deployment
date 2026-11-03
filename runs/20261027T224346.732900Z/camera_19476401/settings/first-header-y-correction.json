@@ -1,0 +1,18 @@
+{
+  "header_roi": [
+    952,
+    952,
+    512,
+    1288
+  ],
+  "readback_roi": [
+    952,
+    508,
+    512,
+    1288
+  ],
+  "camera_id": "19476401",
+  "firmware": "2103.0.340.0",
+  "validation": "fresh full ROI readback plus header X/dimensions and exact payload size",
+  "evidence": "20261026T201825/201955: repeated ROI Y=X with matching requested X/dimensions and Bayer payload"
+}

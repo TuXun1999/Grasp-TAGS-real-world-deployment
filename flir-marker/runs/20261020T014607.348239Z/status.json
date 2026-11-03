@@ -1,0 +1,8 @@
+{
+  "finished_utc": "2026-10-20T01:46:08.390304+00:00",
+  "state": "failed",
+  "frames": 0,
+  "valid_poses": 0,
+  "error": "Error: arv-device-error-quark: Can't connect to device at address '169.255.0.6' (6)",
+  "restore_errors": []
+}

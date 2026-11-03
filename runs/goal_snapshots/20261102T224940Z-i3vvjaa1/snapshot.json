@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "image_file": "snapshot.png",
+  "image_sha256": "a4a1eec73a69d1efeaf8f51f4978681a54765f39f0babbc49921d8a252d4a51b",
+  "camera_id": "f1371463",
+  "camera_frame": "l515_color_optical_frame",
+  "stamp_ns": 1793659780095594806,
+  "camera_frame_number": 1005,
+  "timestamp_kind": "local receipt of an identified camera frame; capture clocks provisional",
+  "calibration": {
+    "model": "opencv_pinhole_radtan",
+    "K": [
+      [
+        671.9283066650567,
+        0.0,
+        500.3755187052365
+      ],
+      [
+        0.0,
+        671.3337009840143,
+        277.6389428455784
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "distortion": [
+      0.14156485498385515,
+      -0.4561311244136549,
+      0.0014370362947390225,
+      0.0027522842382582146,
+      0.42378918421713463
+    ],
+    "image_size": [
+      960,
+      540
+    ],
+    "serial": "f1371463",
+    "accepted": true,
+    "quality_checks": {
+      "source_intrinsics_training_passed": true,
+      "source_profile_matches": true,
+      "connected_intrinsics_selected": true
+    },
+    "source_intrinsics_id": "5c1d19cd5305f64ba026c1058286f07e6eefac1841a9085f29f975fec161bb27:l515",
+    "source_calibration_id": "solve-full-20261030T000428Z",
+    "native_intrinsics": {
+      "model": "pinhole",
+      "K": [
+        [
+          1343.8566133301133,
+          0.0,
+          1000.751037410473
+        ],
+        [
+          0.0,
+          1342.6674019680286,
+          555.2778856911568
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "distortion": [
+        0.14156485498385515,
+        -0.4561311244136549,
+        0.0014370362947390225,
+        0.0027522842382582146,
+        0.42378918421713463
+      ],
+      "image_size": [
+        1920,
+        1080
+      ],
+      "training_rms_px": 0.4365079837507361,
+      "coverage": {
+        "span_xy": [
+          0.9289324164390564,
+          0.9052901126720287
+        ],
+        "grid_cells": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "grid_shape": [
+          4,
+          3
+        ]
+      },
+      "training_views": 294,
+      "normal_spread_deg": 125.67932144339872,
+      "excluded_training_views": [],
+      "training_passed": true
+    },
+    "image_source": "standalone_l515_full_fov_jpeg_local_tags",
+    "metric_accuracy_verified": false,
+    "pose_source": "local tag36h11 detection in this JPEG"
+  },
+  "object": {
+    "valid": true,
+    "reason": "TRACKING",
+    "corners_px": [
+      [
+        547.3145141601562,
+        186.67926025390625
+      ],
+      [
+        587.2265014648438,
+        195.83299255371094
+      ],
+      [
+        582.7494506835938,
+        242.28465270996094
+      ],
+      [
+        542.637451171875,
+        234.64334106445312
+      ]
+    ],
+    "tag_size_m": 0.2,
+    "min_side_px": 81.6666920719065,
+    "rms_px": 0.08467265311476736,
+    "alternative_gap_px": 1.7172373468372972,
+    "rvec": [
+      2.97848057796023,
+      0.18668784588662674,
+      0.7454097565411136
+    ],
+    "tvec_m": [
+      0.2702392506289422,
+      -0.26172277088277285,
+      2.8063313647394974
+    ],
+    "distance_m": 2.8314349348165675,
+    "T_camera_tag": [
+      [
+        0.875319456556281,
+        0.10152681150829039,
+        0.4727664915357028,
+        0.2702392506289422
+      ],
+      [
+        0.13328956451790708,
+        -0.9904911829881328,
+        -0.034075040915545585,
+        -0.26172277088277285
+      ],
+      [
+        0.46481151122217745,
+        0.092841386071781,
+        -0.8805286685097915,
+        2.8063313647394974
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "T_tag_camera": [
+      [
+        0.875319456556281,
+        0.13328956451790708,
+        0.46481151122217745,
+        -1.506075882480079
+      ],
+      [
+        0.10152681150829039,
+        -0.9904911829881328,
+        0.092841386071781,
+        -0.5472143200864837
+      ],
+      [
+        0.4727664915357028,
+        -0.034075040915545585,
+        -0.8805286685097915,
+        2.3343769434698927
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "tag_id": 7,
+    "family": "tag36h11",
+    "frame_id": 1005
+  },
+  "camera_T_object": [
+    [
+      0.875319456556281,
+      0.10152681150829039,
+      0.4727664915357028,
+      0.2702392506289422
+    ],
+    [
+      0.13328956451790708,
+      -0.9904911829881328,
+      -0.034075040915545585,
+      -0.26172277088277285
+    ],
+    [
+      0.46481151122217745,
+      0.092841386071781,
+      -0.8805286685097915,
+      2.8063313647394974
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "snapshot_frame_definition": "initial object tag frame; X right, Y up, Z out of tag",
+  "source_frame_key": [
+    "l515",
+    "f4a023f646d540f3b5239b227446c46f",
+    1005
+  ],
+  "preview_sequence": 1005,
+  "goal_frame_conversion": {
+    "source_camera_id": "f1371463",
+    "source_camera_frame": "l515_color_optical_frame",
+    "main_camera_id": "19476401",
+    "main_camera_frame": "flir_camera_19476401_optical_frame",
+    "main_T_camera": [
+      [
+        -0.029684728714185492,
+        -0.9983711921487195,
+        0.048721448754220985,
+        0.09207097561881211
+      ],
+      [
+        0.8691793254190443,
+        -0.0017116737063266857,
+        0.49449405500695165,
+        -1.6979225830592635
+      ],
+      [
+        -0.4936052239849779,
+        0.05702659783529124,
+        0.8678144098792503,
+        -0.08844014673101748
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "reference": "flir-12mp",
+    "calibration_id": "solve-full-20261030T000428Z",
+    "calibration_file": "/home/txramsey/RL/Grasp-TAGS-real-world-deployment/confirmed-tags-200-120mm-and-extrinsics/confirmed-tags-and-extrinsics/extrinsics-and-intrinsics.json",
+    "calibration_sha256": "1a35b01eb513d31eae730c92e7499fa6a18dca5e3a71e953b603202766ce5089",
+    "calibration_status": "VALIDATED_REPROJECTION_AND_CONNECTED_VIEW_CONSISTENCY",
+    "metric_accuracy_verified": false,
+    "direction": "main_T_camera = inverse(reference_T_main) @ reference_T_l515"
+  }
+}
