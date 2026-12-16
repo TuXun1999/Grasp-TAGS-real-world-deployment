@@ -4,6 +4,12 @@
 # Tags: tag36h11, object 7 = 200 mm, robot 1 = 120 mm (black square).
 # The existing camera nodes are already installed; no setup-node step is needed.
 
+# Conda: run in each new terminal before the planner/ranking commands.
+source /home/txramsey/miniconda3/etc/profile.d/conda.sh
+conda activate real-world-deployment
+# Verify that this prints /home/txramsey/miniconda3/envs/real-world-deployment/bin/python:
+which python
+
 # Power: FLIR PoE helper. Kinects need power/USB on CS0;
 # D415s/L515 need powered USB on CS1. Each camera needs one capture owner.
 sudo -v
