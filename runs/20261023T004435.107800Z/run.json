@@ -1,8 +1,0 @@
-{
-  "mode": "dual-camera",
-  "main_camera": "FLIR-Blackfly S BFS-PGE-122S6C-21440326",
-  "main_serial": "21440326",
-  "fallback_camera": "169.254.71.39",
-  "fallback_serial": "19476401",
-  "timestamp_kind": "independent host receive timestamps; cameras are not hardware-synchronized"
-}

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# SDK-free laptop bridge. Uses an existing ROS 2 installation; installs nothing.
+set -euo pipefail
+bridge_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+bridge_python="${ROS_PYTHON:-python3}"
+if ! "$bridge_python" -c 'import rclpy; from geometry_msgs.msg import PoseStamped; from std_msgs.msg import String' >/dev/null 2>&1; then
+  bridge_setup="${ROS_SETUP:-}"
+  if [[ -z "$bridge_setup" && -n "${ROS_DISTRO:-}" && -f "/opt/ros/$ROS_DISTRO/setup.bash" ]]; then
+    bridge_setup="/opt/ros/$ROS_DISTRO/setup.bash"
+  elif [[ -z "$bridge_setup" ]]; then
+    shopt -s nullglob
+    bridge_candidates=(/opt/ros/*/setup.bash)
+    if (( ${#bridge_candidates[@]} == 1 )); then bridge_setup="${bridge_candidates[0]}"; fi
+  fi
+  if [[ -z "$bridge_setup" || ! -f "$bridge_setup" ]]; then
+    printf '%s\n' 'Source your ROS 2 environment first, or set ROS_SETUP=/path/to/setup.bash (or activate your ROS Mamba environment).' >&2
+    exit 2
+  fi
+  # ROS setup files may refer to unset shell variables.
+  set +u
+  source "$bridge_setup"
+  set -u
+  bridge_python="${ROS_PYTHON:-/usr/bin/python3}"
+fi
+if [[ "${1:-}" == '--cli' ]]; then
+  shift
+  exec ros2 "$@"
+fi
+exec "$bridge_python" "$bridge_root/ros2_bridge.py" "$@"

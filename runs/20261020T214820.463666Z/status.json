@@ -1,8 +1,0 @@
-{
-  "finished_utc": "2026-10-20T21:48:20.482874+00:00",
-  "state": "failed",
-  "frames": 0,
-  "valid_poses": 0,
-  "error": "ValueError: Namespace Aravis not available",
-  "restore_errors": []
-}

@@ -1,0 +1,4 @@
+# Local weights and experiment output
+weights/
+logs/
+runs/

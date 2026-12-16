@@ -1,6 +1,0 @@
-{
-  "time_utc": "2026-10-20T01:45:12.429159+00:00",
-  "valid": false,
-  "reason": "STOPPED",
-  "error": "Error: arv-device-error-quark: Can't connect to device at address '168.255.0.6' (6)"
-}

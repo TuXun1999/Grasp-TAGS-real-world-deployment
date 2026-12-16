@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "reference": "flir-5mp",
+  "interface": "10.0.0.211",
+  "profile": "original-200-120",
+  "profiles": {
+    "original-200-120": {
+      "1": 0.12,
+      "7": 0.2,
+      "2": 0.146
+    },
+    "print-175-110": {
+      "1": 0.11,
+      "7": 0.175,
+      "2": 0.146
+    }
+  },
+  "calibration": "calibration/fleet-seven.json",
+  "cameras": {
+    "flir-5mp": {
+      "serial": "19476401",
+      "kind": "flir",
+      "host": "cs1",
+      "fps": 2,
+      "exposure": {
+        "exposure_us": 2000,
+        "gain": 15.5,
+        "gain_unit": "dB",
+        "reason": "Motion shutter with bounded tag-photometry gain tuning; readback/metadata verified separately"
+      },
+      "display_rotation_deg": 0,
+      "address": "10.0.0.51"
+    },
+    "flir-12mp": {
+      "serial": "21440326",
+      "kind": "flir",
+      "host": "cs1",
+      "fps": 2,
+      "exposure": {
+        "exposure_us": 2000,
+        "gain": 22,
+        "gain_unit": "dB",
+        "reason": "Motion shutter with bounded tag-photometry gain tuning; readback/metadata verified separately"
+      },
+      "display_rotation_deg": 0,
+      "address": "10.0.0.52"
+    },
+    "kinect-1": {
+      "serial": "000249614612",
+      "kind": "kinect",
+      "host": "cs0",
+      "fps": 30,
+      "exposure": {
+        "exposure_us": 1953,
+        "gain": 255,
+        "gain_unit": "K4A",
+        "reason": "Motion shutter with bounded tag-photometry gain tuning; readback/metadata verified separately"
+      },
+      "display_rotation_deg": 180,
+      "sdk_index": 0
+    },
+    "kinect-2": {
+      "serial": "000164314712",
+      "kind": "kinect",
+      "host": "cs0",
+      "fps": 30,
+      "exposure": {
+        "exposure_us": 1953,
+        "gain": 255,
+        "gain_unit": "K4A",
+        "reason": "Motion shutter with bounded tag-photometry gain tuning; readback/metadata verified separately"
+      },
+      "display_rotation_deg": 0,
+      "sdk_index": 1
+    },
+    "d415-1083": {
+      "serial": "217222061083",
+      "kind": "realsense",
+      "host": "cs1",
+      "fps": 30,
+      "exposure": {
+        "exposure_us": 4000,
+        "gain": 128,
+        "gain_unit": "UVC",
+        "reason": "Motion shutter with bounded tag-photometry gain tuning; readback/metadata verified separately"
+      },
+      "display_rotation_deg": 180,
+      "usb_serial": "220323027734",
+      "temperature_required": false
+    },
+    "d415-8342": {
+      "serial": "217222068342",
+      "kind": "realsense",
+      "host": "cs1",
+      "fps": 30,
+      "exposure": {
+        "exposure_us": 4000,
+        "gain": 128,
+        "gain_unit": "UVC",
+        "reason": "Motion shutter with bounded tag-photometry gain tuning; readback/metadata verified separately"
+      },
+      "display_rotation_deg": 180,
+      "usb_serial": "220323027746",
+      "temperature_required": false
+    },
+    "l515": {
+      "serial": "f1371463",
+      "kind": "realsense",
+      "host": "cs1",
+      "fps": 30,
+      "exposure": {
+        "exposure_us": 4000,
+        "gain": 3200,
+        "gain_unit": "UVC",
+        "reason": "Motion shutter with bounded tag-photometry gain tuning; readback/metadata verified separately"
+      },
+      "display_rotation_deg": 0,
+      "usb_serial": "00000000F1371463"
+    }
+  }
+}

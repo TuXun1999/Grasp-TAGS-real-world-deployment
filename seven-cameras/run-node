@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+export GI_TYPELIB_PATH="$PWD/runtime/aravis/usr/lib/x86_64-linux-gnu/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+export LD_LIBRARY_PATH="$PWD/runtime/aravis/usr/lib/x86_64-linux-gnu:$PWD/runtime/sdk/usr/lib/x86_64-linux-gnu:$PWD/runtime/sdk/usr/lib/x86_64-linux-gnu/libk4a1.4${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+# Reuse only the current user's desktop display/auth paths, never their contents.
+if [[ -z "${DISPLAY:-}" || -z "${XAUTHORITY:-}" ]]; then
+  while IFS= read -r line; do
+    read -ra args <<< "$line"; display_value=""; auth_value=""
+    for ((i=0;i<${#args[@]};i++)); do
+      [[ "${args[i]}" =~ ^:[0-9]+$ ]] && display_value="${args[i]}"
+      [[ "${args[i]}" == "-auth" ]] && auth_value="${args[i+1]:-}"
+    done
+    if [[ -n "$display_value" && -r "$auth_value" ]];then export DISPLAY="${DISPLAY:-$display_value}" XAUTHORITY="${XAUTHORITY:-$auth_value}";break;fi
+  done < <(pgrep -u "$(id -u)" -a -x Xwayland || true)
+fi
+python_bin="${CAMERA_PYTHON:-$PWD/.venv/bin/python}"
+[[ -x "$python_bin" ]] || { echo 'Run setup-node for this camera host first.' >&2;exit 1; }
+exec "$python_bin" node.py "$@"

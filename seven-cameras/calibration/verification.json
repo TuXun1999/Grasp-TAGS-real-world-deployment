@@ -1,0 +1,28 @@
+{
+  "state": "passed",
+  "revision": "fleet-seven-5mp-main-20261107-r2",
+  "camera_count": 7,
+  "reference": "flir-5mp",
+  "unmoved_relative_to_5mp_max_abs": {
+    "d415-1083": 0.0,
+    "d415-8342": 0.0,
+    "flir-5mp": 2.220446049250313e-16,
+    "kinect-1": 0.0,
+    "kinect-2": 0.0,
+    "l515": 0.0
+  },
+  "unchanged_pairwise_max_abs": 8.881784197001252e-16,
+  "intrinsics_exactly_unchanged": [
+    "d415-1083",
+    "d415-8342",
+    "flir-12mp",
+    "flir-5mp",
+    "kinect-1",
+    "kinect-2",
+    "l515"
+  ],
+  "pair_json_and_text_roundtrip_exact": true,
+  "bundle_sha256": "eeb78e77e21d5efdf8f8006e303c80e80c0f6e6a76226d19d5bccd91bf38e100",
+  "pair_source_sha256": "fa44754f495b903a921003449f8602307cc1d237475d5babcebf865770e9236b",
+  "hardware_opened": false
+}

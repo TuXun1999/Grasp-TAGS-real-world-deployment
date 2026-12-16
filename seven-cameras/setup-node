@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Project-scoped dependencies only. Does not open cameras or start capture.
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+role="${1:-}";[[ "$role" == cs0 || "$role" == cs1 ]] || { echo 'Usage: ./setup-node cs0|cs1' >&2;exit 2; }
+# The bootstrap Python does not import camera dependencies. The helper selects
+# a compatible runtime Python on THIS host and keeps packages in this .venv.
+"${CAMERA_BOOTSTRAP_PYTHON:-/usr/bin/python3}" setup_python.py "$role"
+mkdir -p runtime/downloads
+if [[ "$role" == cs1 ]]; then
+  # Tested target is Ubuntu22.04 x86-64/systemPython3.10 GI.
+  if [[ ! -f runtime/aravis/usr/lib/x86_64-linux-gnu/girepository-1.0/Aravis-0.8.typelib ]];then
+    (cd runtime/downloads && apt-get download libaravis-0.8-0=0.8.20-1 gir1.2-aravis-0.8=0.8.20-1)
+    for package in runtime/downloads/*aravis*.deb;do dpkg-deb -x "$package" runtime/aravis;done
+  fi
+else
+  # Official SDK archives and hashes from the existing1.4.2 installation record.
+  # Runtime is downloaded separately; proprietary binaries are not in this ZIP.
+  .venv/bin/python - <<'PY'
+import hashlib,pathlib,urllib.request
+items=[('libk4a1.4','libk4a1.4_1.4.2_amd64.deb','1f090b65f696f78739507d0f55f3280d5df6330401b825616ef9eca0125ba8b7'),('libk4a1.4-dev','libk4a1.4-dev_1.4.2_amd64.deb','f7e694eae34c4b8216f249f0bf23eb0f3fd9ea00538d41b214c9e8ac2da2b3bc')]
+for directory,name,digest in items:
+ p=pathlib.Path('runtime/downloads')/name
+ if not p.exists():
+  url='https://packages.microsoft.com/ubuntu/18.04/prod/pool/main/libk/'+directory+'/'+name
+  with urllib.request.urlopen(url,timeout=60) as r:p.write_bytes(r.read())
+ if hashlib.sha256(p.read_bytes()).hexdigest()!=digest:raise RuntimeError('SDK archive hash mismatch: '+name)
+PY
+  for package in runtime/downloads/libk4a*.deb;do dpkg-deb -x "$package" runtime/sdk;done
+  mkdir -p kinect/build
+  sdk="$PWD/runtime/sdk/usr"
+  c++ -std=c++17 -O2 -Wall -Wextra -fPIC -shared kinect/bridge.cpp -I "$sdk/include" -L "$sdk/lib/x86_64-linux-gnu" -Wl,-rpath,"$sdk/lib/x86_64-linux-gnu" -lk4a -o kinect/build/libfleet_k4a.next.so
+  mv kinect/build/libfleet_k4a.next.so kinect/build/libfleet_k4a.so
+fi
+./run-node --host "$role" --check

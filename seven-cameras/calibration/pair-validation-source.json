@@ -1,0 +1,436 @@
+{
+  "schema": 1,
+  "id": "calibration-20261103",
+  "status": "PAIR_HELDOUT_PASSED_INHERITED_FLEET_NOT_REVALIDATED",
+  "accepted": true,
+  "units": "meters",
+  "convention": "T_A_B @ p_B = p_A; optical X right Y down Z forward",
+  "T_5mp_12mp": [
+    [
+      -0.1011476020896378,
+      -0.9874574382201226,
+      0.12123106159425175,
+      -0.455207241078054
+    ],
+    [
+      0.9945375223380809,
+      -0.10351699379122792,
+      -0.013392111784862465,
+      1.742436629215675
+    ],
+    [
+      0.025773615445793943,
+      0.11921425963440718,
+      0.9925339697192599,
+      -0.006905691656243076
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "T_12mp_5mp": [
+    [
+      -0.1011476020896378,
+      0.9945375223380809,
+      0.025773615445793943,
+      -1.7787837442990244
+    ],
+    [
+      -0.9874574382201226,
+      -0.10351699379122792,
+      0.11921425963440718,
+      -0.2683027174879953
+    ],
+    [
+      0.12123106159425175,
+      -0.013392111784862465,
+      0.9925339697192599,
+      0.08537429675100636
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "fit": {
+    "success": true,
+    "message": "`ftol` termination condition is satisfied.",
+    "nfev": 59,
+    "native_coordinate_rmse_px": 0.2604328620104629,
+    "loss": "soft_l1",
+    "f_scale_px": 1.0,
+    "positive_depth": true
+  },
+  "validation": {
+    "views": [
+      {
+        "index": 1066,
+        "translation_mm": 9.14189213253721,
+        "rotation_deg": 0.2261632809336244,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.8229945155952035,
+          "flir-12mp": 1.1225693553903922
+        }
+      },
+      {
+        "index": 1082,
+        "translation_mm": 7.567694801631771,
+        "rotation_deg": 0.1772907165175219,
+        "cross_projection_rms_px": {
+          "flir-5mp": 1.100376840033268,
+          "flir-12mp": 1.5312015138382573
+        }
+      },
+      {
+        "index": 1085,
+        "translation_mm": 2.5861912344837417,
+        "rotation_deg": 0.05232895195389124,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.38067461632991345,
+          "flir-12mp": 1.0914156169964724
+        }
+      },
+      {
+        "index": 1087,
+        "translation_mm": 8.389350558257945,
+        "rotation_deg": 0.21989814394010723,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.7713293099151538,
+          "flir-12mp": 0.5799610448327416
+        }
+      },
+      {
+        "index": 1090,
+        "translation_mm": 5.780287452519216,
+        "rotation_deg": 0.15135132203124996,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.7610402429492795,
+          "flir-12mp": 0.5400883104190958
+        }
+      },
+      {
+        "index": 1093,
+        "translation_mm": 6.165985261079578,
+        "rotation_deg": 0.18532664345711686,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.700507929382074,
+          "flir-12mp": 0.5686748324232082
+        }
+      },
+      {
+        "index": 1095,
+        "translation_mm": 7.297690489954536,
+        "rotation_deg": 0.22458077400206522,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.5973641899991746,
+          "flir-12mp": 1.1219951792658973
+        }
+      },
+      {
+        "index": 1098,
+        "translation_mm": 6.534728501807574,
+        "rotation_deg": 0.22872264897354455,
+        "cross_projection_rms_px": {
+          "flir-5mp": 1.0484702124600118,
+          "flir-12mp": 1.99257925624012
+        }
+      },
+      {
+        "index": 1101,
+        "translation_mm": 5.669220611624846,
+        "rotation_deg": 0.18009678525928782,
+        "cross_projection_rms_px": {
+          "flir-5mp": 1.0982676538887406,
+          "flir-12mp": 1.0956628110213535
+        }
+      },
+      {
+        "index": 1104,
+        "translation_mm": 3.18627573891398,
+        "rotation_deg": 0.10386510063257946,
+        "cross_projection_rms_px": {
+          "flir-5mp": 1.0581098111449136,
+          "flir-12mp": 1.5379065102264105
+        }
+      },
+      {
+        "index": 1106,
+        "translation_mm": 9.094679920777866,
+        "rotation_deg": 0.23428434189202602,
+        "cross_projection_rms_px": {
+          "flir-5mp": 1.1075210266173685,
+          "flir-12mp": 1.7505563339764252
+        }
+      },
+      {
+        "index": 1109,
+        "translation_mm": 11.541307524897896,
+        "rotation_deg": 0.30833298526281416,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.8097402552126042,
+          "flir-12mp": 1.38321778950872
+        }
+      },
+      {
+        "index": 1112,
+        "translation_mm": 8.862801785481325,
+        "rotation_deg": 0.23744516152078318,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.847893159357848,
+          "flir-12mp": 0.7037733950325716
+        }
+      },
+      {
+        "index": 1114,
+        "translation_mm": 17.651818364585132,
+        "rotation_deg": 0.46853140339908744,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.4845164498994087,
+          "flir-12mp": 0.8571014078271562
+        }
+      },
+      {
+        "index": 1117,
+        "translation_mm": 8.337963927816778,
+        "rotation_deg": 0.23067900076232026,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.8039384679760812,
+          "flir-12mp": 0.5947029941673652
+        }
+      },
+      {
+        "index": 1120,
+        "translation_mm": 8.339683262550649,
+        "rotation_deg": 0.22997030489919235,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.6960649661277992,
+          "flir-12mp": 0.46930067247528917
+        }
+      },
+      {
+        "index": 1122,
+        "translation_mm": 7.949552792971446,
+        "rotation_deg": 0.2235746416290353,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.6200782143242474,
+          "flir-12mp": 0.519414896555563
+        }
+      },
+      {
+        "index": 1125,
+        "translation_mm": 9.95683164229103,
+        "rotation_deg": 0.2822496584968896,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.6707627381481751,
+          "flir-12mp": 0.6520634694948783
+        }
+      },
+      {
+        "index": 1128,
+        "translation_mm": 14.696292877034347,
+        "rotation_deg": 0.4142756138927311,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.4459060913285761,
+          "flir-12mp": 0.8895330625043886
+        }
+      },
+      {
+        "index": 1130,
+        "translation_mm": 19.163486881370247,
+        "rotation_deg": 0.5266529297040814,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.7007295959606077,
+          "flir-12mp": 0.9881405882620223
+        }
+      },
+      {
+        "index": 1133,
+        "translation_mm": 16.058129462579426,
+        "rotation_deg": 0.44980000230049605,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.6599764750424276,
+          "flir-12mp": 1.3150101511009016
+        }
+      },
+      {
+        "index": 1136,
+        "translation_mm": 22.430007152911713,
+        "rotation_deg": 0.6254010265882645,
+        "cross_projection_rms_px": {
+          "flir-5mp": 1.2727176489792553,
+          "flir-12mp": 2.412021571197629
+        }
+      },
+      {
+        "index": 1138,
+        "translation_mm": 13.12739574969257,
+        "rotation_deg": 0.38382414885015476,
+        "cross_projection_rms_px": {
+          "flir-5mp": 1.4214135999958941,
+          "flir-12mp": 2.137471400331972
+        }
+      },
+      {
+        "index": 1141,
+        "translation_mm": 9.926421588855597,
+        "rotation_deg": 0.28751817957297127,
+        "cross_projection_rms_px": {
+          "flir-5mp": 0.5608090347601121,
+          "flir-12mp": 1.4348785933870771
+        }
+      }
+    ],
+    "metrics": {
+      "translation_p95_mm": 18.936736603852477,
+      "rotation_p95_deg": 0.5179347007583321,
+      "cross_projection_p95_px": {
+        "flir-5mp": 1.247938155624972,
+        "flir-12mp": 2.115737578718194
+      }
+    },
+    "excluded": []
+  },
+  "frozen_candidate_sha256": "387b0505413db2b047c29488bce0fa38822f909e4264ebfe900f72300d2650eb",
+  "provenance": {
+    "run": "/home/adam/repos/flir-apriltag/data/flir-12mp-repair-20261103/capture-3",
+    "source_sha256": "1a733b0a0d72126b0601b9a54616af24309ed92318c6202396da4c05ab7f73c0",
+    "base_sha256": "a5a4693c42690c2bfbc3b587d18fbfd737922a8475aa9a71249bfa93be8416bb",
+    "dependencies": {
+      "flir_apriltag/fleet/geometry.py": "d5f1491736bc2bf5404ced7f9f00916ca8fca9e55d61e1851f400aec9670b601",
+      "flir_apriltag/charuco.py": "80605b389579c31eea5e56e752715cbc24603ccba9194f5cade0423d5995d121"
+    },
+    "board_sha256": "3681c35762d0adf392a53db02b34b4794908bafda8d4962e24f10077af55c123",
+    "training_indices": [
+      77,
+      452,
+      465,
+      470,
+      473,
+      476,
+      484,
+      489,
+      494,
+      497,
+      505,
+      508,
+      511,
+      513,
+      545,
+      548,
+      551,
+      570,
+      572,
+      575,
+      578,
+      581,
+      583,
+      586,
+      589,
+      591,
+      594,
+      597,
+      599,
+      602,
+      605,
+      607,
+      610,
+      613,
+      615,
+      618
+    ],
+    "training_excluded": [
+      {
+        "index": 500,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 503,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 516,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 519,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 521,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 524,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 527,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 529,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 532,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 535,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 537,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 540,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 543,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 553,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 556,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 559,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 562,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 564,
+        "reason": "corner/PnP/skew gate"
+      },
+      {
+        "index": 567,
+        "reason": "corner/PnP/skew gate"
+      }
+    ],
+    "fixed_intrinsics": true,
+    "only_new_relationship": "12MP relative to unchanged5MP",
+    "absolute_accuracy_validated": false,
+    "uncertainty": "Systematic inherited calibration uncertainty unavailable; no fabricated covariance",
+    "gate": {
+      "training_groups": 12,
+      "validation_groups": 5,
+      "translation_p95_mm": 20,
+      "rotation_p95_deg": 2,
+      "cross_projection_p95_px": 3
+    }
+  }
+}

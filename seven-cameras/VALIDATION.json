@@ -1,0 +1,270 @@
+{
+  "schema": 1,
+  "date": "2026-11-07",
+  "state": "software_checks_passed",
+  "camera_opened": true,
+  "robot_connected": false,
+  "robot_motion_commanded": false,
+  "remote_installation_performed": true,
+  "live_capture_tested": true,
+  "tests": {
+    "planner_saved_goal_and_visualizer_regressions": {
+      "count": 59,
+      "passed": true,
+      "scope": "Fixed-goal planner, standalone saved-goal geometry/GUI and visualizer regressions"
+    },
+    "ros2_selector_regressions": {
+      "count": 14,
+      "passed": true
+    },
+    "native_image_and_projection_checks": {
+      "count": 14,
+      "passed": true,
+      "profiles": 2,
+      "cameras": 7
+    },
+    "actual_ros_dds_and_synthetic_http": {
+      "passed": true,
+      "distro": "jazzy",
+      "checks": [
+        "both PoseStamped roles",
+        "main-frame direction",
+        "planner atomic-topic receipt",
+        "original measurement expiry despite repeated HTTP/ROS heartbeats",
+        "fresh-frame recovery",
+        "source-stopped invalidity",
+        "clean subscriber/bridge shutdown"
+      ]
+    },
+    "preview_http": {
+      "passed": true,
+      "checks": [
+        "dashboard HTML",
+        "status with seven cameras",
+        "calibration",
+        "seven JPEG routes",
+        "clean shutdown"
+      ]
+    },
+    "syntax": {
+      "python_ast": true,
+      "bash": true
+    },
+    "source_integrity": {
+      "deployment_manifest": "manifest.json",
+      "calibration_archive_checksums_verified": 9,
+      "active_calibration_sha256": "eeb78e77e21d5efdf8f8006e303c80e80c0f6e6a76226d19d5bccd91bf38e100",
+      "upstream_manifest_verified_at_initial_import": true
+    },
+    "calibration_update_regressions": {
+      "count": 7,
+      "passed": true,
+      "historical_source": "test_calibration_update.py",
+      "source_retained": false
+    },
+    "setup_regressions": {
+      "count": 17,
+      "passed": true,
+      "historical_source": "test_setup_python.py",
+      "source_retained": false
+    },
+    "actual_uv_free_venv_smoke": {
+      "passed": true,
+      "base_python": "3.12",
+      "requirements": "empty test fixture; no network or camera access"
+    },
+    "camera_node_setup": {
+      "passed": true,
+      "camera_opened": false,
+      "launcher_check": "passed on cs0 and cs1",
+      "cs0": {
+        "python": "3.12.8",
+        "numpy": "2.2.6",
+        "opencv": "4.14.0",
+        "kinect_bridge_build": "passed",
+        "sdk_abi": "passed",
+        "uv_used": false,
+        "offline_wheelhouse": true
+      },
+      "cs1": {
+        "python": "3.10.12",
+        "numpy": "2.2.6",
+        "opencv": "4.14.0",
+        "realsense": "2.54.2.5684",
+        "Aravis_import": "passed",
+        "uv_used": false,
+        "GI_system_python": true
+      },
+      "calibration_id": "fleet-seven-5mp-main-20261107-r2",
+      "calibration_sha256_all_three_copies": "eeb78e77e21d5efdf8f8006e303c80e80c0f6e6a76226d19d5bccd91bf38e100",
+      "note": "CS0 DNS unavailable; wheels transferred via CS1, SDK archive cache SHA256 verified. No DNS, system Python or shared Conda modifications."
+    },
+    "flir_startup_regressions": {
+      "count": 3,
+      "passed": true,
+      "historical_source": "test_flir_startup.py",
+      "source_retained": false
+    },
+    "camera_adapter_regressions": {
+      "count": 9,
+      "passed": true,
+      "historical_source": "test_camera_adapters.py",
+      "source_retained": false
+    },
+    "launcher_regressions": {
+      "count": 7,
+      "passed": true,
+      "historical_source": "test_launch.py",
+      "source_retained": false
+    },
+    "live_seven_camera_capture": {
+      "passed": true,
+      "session": "xun-20261108T000603Z-f6a76449",
+      "seconds": 35,
+      "source_exitcodes": [
+        0,
+        0
+      ],
+      "frames_observed": {
+        "flir-12mp": 66,
+        "flir-5mp": 67,
+        "kinect-1": 611,
+        "kinect-2": 603,
+        "d415-1083": 931,
+        "d415-8342": 929,
+        "l515": 990
+      },
+      "tags_seen": {
+        "flir-12mp": [],
+        "flir-5mp": [
+          1,
+          7
+        ],
+        "kinect-1": [
+          1
+        ],
+        "kinect-2": [
+          1
+        ],
+        "d415-1083": [
+          1
+        ],
+        "d415-8342": [
+          1,
+          7
+        ],
+        "l515": [
+          1,
+          7
+        ]
+      },
+      "jpeg_previews_checked": [
+        "l515",
+        "d415-1083",
+        "d415-8342",
+        "kinect-2",
+        "flir-5mp",
+        "kinect-1",
+        "flir-12mp"
+      ],
+      "ros_pose_messages": {
+        "object": 76,
+        "robot": 75
+      },
+      "ros_frame": "flir_camera_optical_frame",
+      "ros_reference": "flir-5mp",
+      "calibration_id": "fleet-seven-5mp-main-20261107-r2",
+      "clean_settings_acl_and_sdk_shutdown": true,
+      "robot_connected": false,
+      "restoration_report": "runs/xun-20261108T000603Z-f6a76449/remote-restoration-verification.json",
+      "runtime_note": "D415 temperatures are explicitly unavailable in RGB-only mode; 12MP decoded no tags in this test scene."
+    },
+    "power_helper_regressions": {
+      "count": 38,
+      "passed": true,
+      "historical_source": "power/test_camera_power.py",
+      "source_retained": false
+    },
+    "post_cleanup": {
+      "passed": true,
+      "unit_tests": 163,
+      "native_image_checks": 14,
+      "offline_gallery_export": true,
+      "launcher_help": true,
+      "bash_syntax": true,
+      "active_calibration_bytes_unchanged": true,
+      "installed_power_launchers_repointed": true,
+      "camera_capture_restarted": false,
+      "root_test_environment": "real-world-deployment Conda Python"
+    },
+    "fixed_goal_planner": {
+      "passed": true,
+      "root_regression_tests": 59,
+      "goal_source": "../high_level_policy_spot.py:GOAL_POSE_WORLD",
+      "checks": [
+        "configured fixed goal passed directly to policy environment",
+        "world defined once",
+        "cleanup on normal completion and camera failure during rollout",
+        "invalid fixed goal rejected before camera/robot setup",
+        "XY/yaw standing hold and base-command visualizer regressions"
+      ],
+      "robot_connected": false,
+      "camera_opened": false
+    }
+  },
+  "remaining": [
+    "Current mounting/optics and real-scene metric validation",
+    "Sustainable latency and tag coverage within 250ms age/100ms pair-skew limits",
+    "Inherited fleet geometry was not recaptured/revalidated; historical four-pair >20mm results are recorded in REVIEW.md and active bundle provenance",
+    "Exposure timing and absolute accuracy remain unvalidated; historical timing_reference is flir-12mp",
+    "No robot preparation or learned-policy trial performed",
+    "Long-duration all-seven capture and application-level motion trial remain untested"
+  ],
+  "calibration_id": "fleet-seven-5mp-main-20261107-r2",
+  "reference": "flir-5mp",
+  "calibration_update": {
+    "pair_accepted": true,
+    "whole_fleet_accepted": false,
+    "whole_fleet_revalidated": false,
+    "metrics_source": "calibration/pair-validation-source.json",
+    "reported_pair_training_groups": 36,
+    "reported_pair_heldout_groups": 24,
+    "reported_pair_metrics": {
+      "translation_p95_mm": 18.936736603852477,
+      "rotation_p95_deg": 0.5179347007583321,
+      "cross_projection_p95_px": {
+        "flir-5mp": 1.247938155624972,
+        "flir-12mp": 2.115737578718194
+      }
+    },
+    "physical_accuracy_retested_here": false,
+    "timing_reference": "flir-12mp",
+    "timing_validated": false
+  },
+  "regression_source_cleanup": {
+    "date": "2026-11-11",
+    "reason": "User requested removal of added automated test cases",
+    "historical_results_retained": true,
+    "retired_sources": [
+      "test_base_command_visualizer.py",
+      "test_camera_fleet_pose.py",
+      "test_goal_session.py",
+      "test_goal_snapshot.py",
+      "test_high_level_policy_spot.py",
+      "test_pregrasp_config.py",
+      "test_policy_selection.py",
+      "test_grasp_poses_ranking.py",
+      "seven-cameras/test_camera_adapters.py",
+      "seven-cameras/test_calibration_update.py",
+      "seven-cameras/test_flir_startup.py",
+      "seven-cameras/test_launch.py",
+      "seven-cameras/test_setup_python.py",
+      "seven-cameras/power/test_camera_power.py"
+    ],
+    "retained_upstream_diagnostics": [
+      "selftest.py",
+      "test_ros2_bridge.py",
+      "ros2_smoke.py"
+    ]
+  }
+}

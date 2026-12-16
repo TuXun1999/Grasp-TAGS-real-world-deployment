@@ -6,7 +6,7 @@ empirical_normalization: false
 obs_groups: {}
 clip_actions: null
 save_interval: 2000
-experiment_name: SuperQ_ALORE_ArticulatedChair
+experiment_name: Grasp_Ranking
 run_name: ''
 logger: wandb
 neptune_project: isaaclab
@@ -14,11 +14,11 @@ wandb_project: isaaclab
 resume: false
 load_run: .*
 load_checkpoint: model_.*.pt
-class_name: OnPolicyRunner
+class_name: OnPolicyRunnerGraspRanking
 policy:
   class_name: ActorCritic
   init_noise_std: 1.0
-  noise_std_type: log
+  noise_std_type: scalar
   actor_obs_normalization: {}
   critic_obs_normalization: {}
   actor_hidden_dims:
@@ -31,7 +31,7 @@ policy:
   - 128
   activation: elu
 algorithm:
-  class_name: PPO
+  class_name: PPOGraspRanking
   num_learning_epochs: 5
   num_mini_batches: 4
   learning_rate: 0.001
@@ -47,3 +47,4 @@ algorithm:
   normalize_advantage_per_mini_batch: false
   rnd_cfg: null
   symmetry_cfg: null
+return_agent_interval: 8000

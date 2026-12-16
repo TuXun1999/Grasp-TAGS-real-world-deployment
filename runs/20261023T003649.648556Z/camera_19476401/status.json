@@ -1,8 +1,0 @@
-{
-  "error": "Error: arv-device-error-quark: Can't connect to device at address '169.255.0.3' (6)",
-  "restore_errors": [],
-  "camera_id": "19476401",
-  "state": "failed",
-  "roi_changes": 0,
-  "discarded": 0
-}

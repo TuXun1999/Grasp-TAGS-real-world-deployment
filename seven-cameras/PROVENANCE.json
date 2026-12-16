@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "date": "2026-11-02",
+  "source_repository": "flir-apriltag",
+  "git_commit": "7c015febc2773b74d5bfbaa659a380c6090d9d51",
+  "dirty": true,
+  "origin": "Independent3camera adapter extended to7 with isolated paired-Kinect ownership and laptop aggregation",
+  "calibration_source": "calibration/fleet-seven.json",
+  "calibration_sha256": "eeb78e77e21d5efdf8f8006e303c80e80c0f6e6a76226d19d5bccd91bf38e100",
+  "calibration_id": "fleet-seven-5mp-main-20261107-r2",
+  "runtime_rpm_dependency": false,
+  "proprietary_sdk_binaries_included": false,
+  "existing_packages_modified": false,
+  "default_profile": "original-200-120",
+  "camera_cutoff_c": 80,
+  "host_temperature_stops": false,
+  "ros2_extension": {
+    "date": "2026-11-02",
+    "base_archive_sha256": "46ced7280ff612369db54dcb64f829b5e0c4c6da03b45babb1e07a2adcdf62fd",
+    "scope": "Laptop-side ROS2 bridge, synthetic verification and instructions only; existing capture owners and calibration unchanged",
+    "main_camera": "flir-5mp",
+    "default_profile": "original-200-120",
+    "source_files": [
+      "ros2_core.py",
+      "ros2_bridge.py",
+      "run-ros2",
+      "ROS2.md",
+      "test_ros2_bridge.py",
+      "ros2_smoke.py"
+    ],
+    "robot_controls": false
+  },
+  "deployment_integration": {
+    "date": "2026-11-07",
+    "local_destination": "seven-cameras",
+    "default_remote_destination": "repos/seven-cameras",
+    "main_frame": "flir_camera_optical_frame",
+    "planner_topic": "/camera_fleet/status",
+    "planner_integration": "../camera_fleet_pose.py and ../high_level_policy_spot.py",
+    "changes": [
+      "Count FLIR/RealSense conversion time in freshness",
+      "Bind ROS status to calibration SHA256 and tag convention",
+      "One-topic planner integration; fixed goals default; L515 tracks normally",
+      "Offline preview runner, labeled synthetic gallery, manifest generator and deployment guide",
+      "Optional uv with isolated stdlib venv/pip setup, remote Conda interpreter discovery and offline wheelhouse support"
+    ],
+    "calibration_parameters_changed": true,
+    "physical_capture_performed": true,
+    "remote_installation_performed": true,
+    "upstream_source_identity": "xun-seven-camera-ros2-20261102/xun-seven-camera-independent"
+  },
+  "previous_calibration": {
+    "calibration_id": "solve-full-20261030T000428Z",
+    "calibration_source": "data/fleet-live-new-extrinsics-20261030/session-calibration.json",
+    "calibration_sha256": "0415c316e348281334b048c02efb8b02e5741217505d6f81bb55ece8d3329af3"
+  },
+  "calibration_update": {
+    "date": "2026-11-07",
+    "revision": "fleet-seven-5mp-main-20261107-r2",
+    "reference": "flir-5mp",
+    "main_camera": "flir-5mp",
+    "archive_sha256": "a5714c24a9f57cacadce66048a03c892282e84e0032a184c73e158b4c7fd390f",
+    "source_checksums_verified": 9,
+    "active_payload_exact_copy": true,
+    "previous_bundle_sha256": "a5a4693c42690c2bfbc3b587d18fbfd737922a8475aa9a71249bfa93be8416bb",
+    "pair_accepted": true,
+    "whole_fleet_accepted": false,
+    "whole_fleet_revalidated": false,
+    "intrinsics_exactly_unchanged": true,
+    "fixed_camera_poses_relative_to_5mp_unchanged": true,
+    "pair_heldout_translation_p95_mm": 18.936736603852477,
+    "pair_heldout_rotation_p95_deg": 0.5179347007583321,
+    "timing_reference": "flir-12mp",
+    "timing_validated": false,
+    "remote_installation_performed": false,
+    "capture_started": false,
+    "source_archive_name": "fleet-seven-5mp-main-20261107-r2.zip",
+    "source_archive_retained": false
+  },
+  "setup_compatibility_fix": {
+    "date": "2026-11-07",
+    "uv_required": false,
+    "desktop_conda_modified": false,
+    "hosts": {
+      "cs0": {
+        "python": "3.12.8",
+        "base": "existing Miniforge Python",
+        "environment": "repos/seven-cameras/.venv",
+        "installation_mode": "offline verified wheelhouse plus cached Kinect SDK archives",
+        "offline_check": "passed"
+      },
+      "cs1": {
+        "python": "3.10.12",
+        "base": "system Python for GI ABI",
+        "environment": "repos/seven-cameras/.venv",
+        "installation_mode": "venv plus verified pinned PyPA pip bootstrap",
+        "offline_check": "passed"
+      }
+    },
+    "shared_python_environments_modified": false,
+    "system_network_settings_modified": false,
+    "camera_opened": false,
+    "capture_started": false
+  },
+  "live_startup_fix": {
+    "date": "2026-11-07",
+    "failed_session": "xun-20261107T235025Z-01496dbf",
+    "fixes": [
+      "Serialize Aravis device initialization",
+      "Report RGB-only D415 temperature capability without fabricated readings",
+      "Restore FLIR constraints before enabled rate; preserve disabled derived rate semantics",
+      "Expose host/camera diagnostics; invalidate stopped dashboard data"
+    ],
+    "camera_nodes_updated": true,
+    "verification_session": "xun-20261108T000603Z-f6a76449",
+    "verification_seconds": 35,
+    "all_seven_streams_and_previews": true,
+    "both_real_ros_pose_topics": true,
+    "cleanup_verified": true,
+    "capture_left_running": false,
+    "robot_motion_commanded": false
+  },
+  "source_cleanup": {
+    "date": "2026-11-07",
+    "canonical_camera_source": "seven-cameras",
+    "power_helper": "power",
+    "obsolete_packages_archives_and_calibration_backups_removed": true,
+    "active_calibration_bytes_changed": false,
+    "runs_logs_weights_preserved": true,
+    "baseline_regression_evidence": "calibration/baseline-regression.json",
+    "removed_paths": [
+      "calibration-backup-20261026-NQbYCQ",
+      "calibration-backup-20261030-confirmed-tags-4lf3qblw",
+      "confirmed-tags-200-120mm-and-extrinsics",
+      "flir-l515-three-camera-access-20261030",
+      "l515-camera-server-start-here-20261030T052220Z",
+      "xun-seven-camera-ros2-20261102",
+      "flir-marker",
+      "fleet-seven-5mp-main-20261107-r2.zip",
+      "camera_extrinsics.json",
+      "third_camera.py",
+      "start_third_camera.sh",
+      "l515_goal_server.py",
+      "THIRD_CAMERA.md",
+      "log_camera_topics.py",
+      "test_third_camera.py",
+      "test_standalone_l515.py",
+      "seven-cameras/calibration/updates",
+      "seven-cameras/UPSTREAM_MANIFEST.json",
+      "seven-cameras/UPSTREAM_README.md",
+      "seven-cameras/UPSTREAM_VALIDATION.json",
+      "seven-cameras/LEGACY_COMMANDS.txt"
+    ],
+    "historical_flir_recordings": "../runs/flir-camera-history"
+  },
+  "fixed_goal_planner": {
+    "date": "2026-11-07",
+    "entrypoint": "../high_level_policy_spot.py",
+    "goal_source": "GOAL_POSE_WORLD constant",
+    "picker_and_snapshot_session_code_removed": true,
+    "goal_cli_overrides_removed": true,
+    "initial_object_tag_world_fixed": true,
+    "camera_configuration_changed": false,
+    "robot_motion_commanded": false
+  },
+  "regression_source_cleanup": {
+    "date": "2026-11-11",
+    "removed_authored_test_files": 14,
+    "runtime_weights_calibration_and_runs_preserved": true,
+    "upstream_ros_selector_test_retained": true
+  }
+}

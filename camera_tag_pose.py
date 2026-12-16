@@ -74,7 +74,8 @@ class CameraTagPoseSubscriber:
     """Two tags, with a nonblocking read() interface and a small ROS spin thread.
 
     For the read() interface, 
-    require_complete=True requires the main camera to see both tags
+    require_complete=True requires both tag poses in the returned sample;
+    fleet readers may select those poses from different calibrated cameras.
     require_fresh=True rejects holds for temporarily lost frames.
     
     For display/diagnostics, use

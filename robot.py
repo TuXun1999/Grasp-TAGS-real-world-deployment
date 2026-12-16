@@ -422,7 +422,7 @@ class SPOT:
             return False, f"Final SE2 error unavailable ({type(exc).__name__}: {exc})."
 
     def send_pose_command_se2(self, x, y, theta, exec_time = 1.5, frame_name = ODOM_FRAME_NAME,
-                              position_tolerance=0.0):
+                              position_tolerance=0.0, disable_body_obstacle_avoidance=False):
         """Send a base goal and wait for settled arrival; return its command ID.
 
         Blocked/cancelled commands and RPC failures always raise. After motion
@@ -437,10 +437,13 @@ class SPOT:
             raise ValueError("Base target must be finite and exec_time must be positive.")
         if not math.isfinite(position_tolerance) or position_tolerance < 0:
             raise ValueError("position_tolerance must be finite and non-negative (metres).")
+        params = self.get_walking_params(0.6, 1)
+        if disable_body_obstacle_avoidance:
+            params.obstacle_params.disable_vision_body_obstacle_avoidance = True
         move_cmd = RobotCommandBuilder.synchro_se2_trajectory_point_command(\
             goal_x=x, goal_y=y, goal_heading=theta, \
                 frame_name=frame_name, \
-                params=self.get_walking_params(0.6, 1)
+                params=params
             )
         deadline = time.monotonic() + exec_time
         try:
@@ -499,6 +502,7 @@ class SPOT:
         pose from a fresh snapshot and fix the goal in odom before sending it.
         position_tolerance is forwarded to the fixed-frame sender; zero disables
         its distance-only timeout fallback.
+        Vision-based body obstacle avoidance is disabled for this close approach.
         """
         if not all(math.isfinite(v) for v in (x, y, theta, exec_time)) or exec_time <= 0:
             raise ValueError("Body-relative target must be finite and exec_time must be positive.")
@@ -512,7 +516,8 @@ class SPOT:
         odom_T_goal = odom_T_body * bdSE2Pose(x, y, theta)
         return self.send_pose_command_se2(
             x=odom_T_goal.x, y=odom_T_goal.y, theta=odom_T_goal.angle,
-            exec_time=exec_time, frame_name=reference_frame, position_tolerance=position_tolerance)
+            exec_time=exec_time, frame_name=reference_frame, position_tolerance=position_tolerance,
+            disable_body_obstacle_avoidance=True)
 
     
     """Section IV: Arm services"""
@@ -1874,11 +1879,11 @@ class HighLevelSpotEnv:
 
     Calibrate the body tag first, then call define_world_pose() after grasping.
     Each camera stays fixed and the object tag defines the object frame.
-    Per-tag camera fallback uses fixed extrinsics. Only an explicit new GUI
-    target starts a new world; world and goal remain fixed during each move.
+    Per-tag camera fallback uses fixed extrinsics. An absolute target is rebased
+    on the initial object frame once; world and goal remain fixed during a run.
     """
 
-    HIGH_LEVEL_FREQUENCY_HZ = 20.0
+    HIGH_LEVEL_FREQUENCY_HZ = 50.0
 
     def __init__(self, robot, low_level_env, goal_pose_world, low_level_frequency_hz=100.0,
                  camera_pose_reader=None, main_camera_ip=CAMERA_ADDRESSES[MAIN_CAMERA_ID],
@@ -1901,11 +1906,13 @@ class HighLevelSpotEnv:
         self.camera_pose_reader = camera_pose_reader
         self.camera_tag_poses = None
         camera_frames = getattr(camera_pose_reader, "camera_sources", {})
-        
+        # Source metadata must never trigger live calibration for fleet poses
+        # already transformed into the fixed main reference frame.
+        poses_in_main_frame = getattr(camera_pose_reader, "poses_in_main_frame", False)
         self.camera_fusion = (MainCameraPoseFusion(
             main_camera_ip, secondary_camera_ip, camera_frames,
             extrinsics_path=camera_extrinsics_path, main_T_secondary=main_T_secondary,
-            max_skew_s=camera_max_skew_s) if camera_frames else None)
+            max_skew_s=camera_max_skew_s) if camera_frames and not poses_in_main_frame else None)
         self.main_camera_ip = main_camera_ip
         self.main_T_secondary = None # Transformation between the two cameras
         
@@ -1938,9 +1945,9 @@ class HighLevelSpotEnv:
         camera goal instead uses the current live object pose for each move.
         goal_pose_world is [x, y, yaw] in this initial object-tag frame.
         World and goal stay fixed, including during per-tag camera fallback.
-        Reuse loaded extrinsics; otherwise bootstrap and store them from BOTH
-        tags in main and at least one shared tag in secondary. With saved
-        extrinsics, fresh tags may come from either camera independently.
+        Fleet extrinsics are already applied by the ROS bridge. Each tag may
+        come from any calibrated camera, independently, from the first reading;
+        no main-camera sightings or shared-tag initialization are required.
         """
         readings = (self.camera_pose_reader.read_all(require_complete=False)
                     if self.camera_fusion else self.get_camera_tag_poses())
@@ -1954,7 +1961,7 @@ class HighLevelSpotEnv:
         """Rebase an absolute camera target on the current observed object tag.
 
         Keep arm offsets, the grasp reference and low-level action history across
-        moves. The full target remains in camera coordinates; GOAL_POSE_WORLD is
+        moves. The full target remains in camera coordinates; goal_pose_world is
         its planar [x, y, yaw] representation in the newly observed world frame.
         """
         target = _checked_transform(camera_T_goal, "camera_T_goal")
@@ -1969,6 +1976,8 @@ class HighLevelSpotEnv:
         return self.goal_pose_world.squeeze(0).tolist()
 
     def _set_world_pose(self, readings, camera_T_world=None):
+        # Only older direct-camera readers use this optional fusion path.
+        # Calibrated fleet readers supply the main-frame sample directly.
         if self.camera_fusion:
             if any(reading.robot.tag_id != self.robot_tag_id for reading in readings.values()):
                 raise CameraPoseUnavailable("Camera robot tag ID does not match body_T_AprilTag calibration.")
@@ -2098,7 +2107,7 @@ class HighLevelSpotEnv:
         # [vx, vy, yaw rate, 7 arm deltas, pitch, height], as in the simulation.
         self._require_world()
         action = vector(action, 12, "high-level action").detach().clone()
-        action_clip = torch.tensor([0.6, 0.0, 0.6, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0, 0, 0], device=action.device)
+        action_clip = torch.tensor([0.6, 0.3, 0.6, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0, 0, 0], device=action.device)
         action = torch.clamp(action, -action_clip, action_clip)
 
         for update in range(self.low_level_updates_per_action):
@@ -2205,60 +2214,6 @@ class SpotReLICEnvPLAY():
         return "\n".join(
             f"  [{first_index + index:02d}] {name:<8} = {float(value):+.6f} {unit}"
             for index, (name, value) in enumerate(zip(names, values))
-        )
-
-    def _record_policy_trace(self, policy_env_obs, leg_actions):
-        """Append one grouped SuperQ_ALORE ReLIC input/output record."""
-        if self._policy_trace_file is None:
-            return
-
-        obs = policy_env_obs.detach().reshape(-1).cpu().tolist()
-        output = leg_actions.detach().reshape(-1).cpu().tolist()
-        if len(obs) != 84 or len(output) != RELIC_LEG_ACTION_DIM:
-            raise RuntimeError("Cannot record malformed ReLIC policy input or output.")
-
-        arm_targets = self._format_named_trace_values(
-            RELIC_ARM_JOINT_NAMES, obs[12:19], 12, "rad"
-        )
-        leg_command = self._format_named_trace_values(
-            RELIC_LEG_ACTION_JOINT_NAMES, obs[19:31], 19, "raw command"
-        )
-        joint_pos = self._format_named_trace_values(
-            RELIC_OBSERVATION_JOINT_NAMES, obs[34:53], 34, "rad"
-        )
-        joint_vel = self._format_named_trace_values(
-            RELIC_OBSERVATION_JOINT_NAMES, obs[53:72], 53, "rad/s"
-        )
-        previous_action = self._format_named_trace_values(
-            RELIC_LEG_ACTION_JOINT_NAMES, obs[72:84], 72, "raw action"
-        )
-        policy_output = self._format_named_trace_values(
-            RELIC_LEG_ACTION_JOINT_NAMES, output, 0, "raw action"
-        )
-        self._policy_trace_file.write(
-            f"\n=== ReLIC update {self._relic_update_count} ===\n"
-            "-- LocomotionPolicyCfg: base state --\n"
-            f"base_lin_vel       [ 0: 3] (m/s): {obs[0:3]}\n"
-            f"base_ang_vel       [ 3: 6] (rad/s): {obs[3:6]}\n"
-            f"projected_gravity  [ 6: 9] (unit): {obs[6:9]}\n"
-            "-- action-term insertion into the ReLIC input --\n"
-            f"base_velocity      [ 9:12] (vx, vy, yaw rad/s): {obs[9:12]}\n"
-            "arm_joint_target   [12:19] (rad):\n"
-            f"{arm_targets}\n"
-            "leg_joint_command  [19:31]:\n"
-            f"{leg_command}\n"
-            f"base_pose          [31:34] (roll rad, pitch rad, height m): {obs[31:34]}\n"
-            "-- LocomotionPolicyCfg: joint state and previous action --\n"
-            "joint_pos_rel      [34:53] (rad):\n"
-            f"{joint_pos}\n"
-            "joint_vel_rel      [53:72] (rad/s):\n"
-            f"{joint_vel}\n"
-            "actions            [72:84] (previous raw leg action):\n"
-            f"{previous_action}\n"
-            "-- ReLIC policy output --\n"
-            "leg_actions         [ 0:12] (raw):\n"
-            f"{policy_output}\n"
-            "===============================\n"
         )
 
     def step(self, action):
@@ -2376,8 +2331,6 @@ class SpotReLICEnvPLAY():
                     observation_request_to_policy_action_ms=observation_request_to_policy_action_ms,
                 )
             )
-
-        self._record_policy_trace(policy_env_obs, leg_actions)
 
         # update the buffer
         self.leg_actions_buf[-1, :] = leg_actions.squeeze()

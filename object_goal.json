@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "units": "metres",
+  "world_frame": "flir_camera_optical_frame",
+  "camera_frame": "flir_camera_optical_frame",
+  "main_camera": "flir-5mp",
+  "calibration_id": "fleet-seven-5mp-main-20261107-r2",
+  "calibration_sha256": "a4347435ebb976f9e4ffad8625898bfb9fbd663e43698c56db6137f611fdcc42",
+  "profile": "print-175-110",
+  "tag_family": "tag36h11",
+  "object_tag_id": 7,
+  "object_tag_size_m": 0.175,
+  "T_world_camera": [
+    [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "T_world_object": [
+    [
+      -0.6574867891219673,
+      -0.7530357328757615,
+      0.02546187625352997,
+      0.09634390112218508
+    ],
+    [
+      -0.7509565449290574,
+      0.6576784399830895,
+      0.059357705562312166,
+      -0.8543193101980279
+    ],
+    [
+      -0.06144420036340353,
+      0.019906144621049685,
+      -0.9979119979477288,
+      2.196262690521557
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "recorded_at_utc": "2026-12-12T01:39:21.791787+00:00",
+  "measurement_stamp_ns": 1797039561644003629,
+  "source_camera": "f1371463",
+  "object_id": "chair-articulated-2"
+}

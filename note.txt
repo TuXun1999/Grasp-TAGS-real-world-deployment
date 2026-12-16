@@ -1,9 +1,87 @@
-python3 flir-marker/run.py --live --dual-camera   --object-tag-id 7 --robot-tag-id 1   --object-tag-size-m 0.2 --robot-tag-size-m 0.12   --resolution 512 --hz 0 --exposure-us 4000 --preview
+# Current system: seven-cameras. Run commands from the repository root.
+# Main/reference: flir-5mp / flir_camera_optical_frame.
+# Calibration: fleet-seven-5mp-main-20261107-r2.
+# Tags: tag36h11, object 7 = 200 mm, robot 1 = 120 mm (black square).
+# The existing camera nodes are already installed; no setup-node step is needed.
 
-python3 high_level_policy_spot.py   --hostname 10.0.0.3 --steps 500   --enable-joint-commands   --camera-dual   --camera-main-ip 169.255.0.6   --camera-object-tag-id 7   --camera-robot-tag-id 1   --high-level-policy weights/chair-lab-low-friction/exported/policy.pt
+# Power: FLIR PoE helper. Kinects need power/USB on CS0;
+# D415s/L515 need powered USB on CS1. Each camera needs one capture owner.
+sudo -v
+camera_on
+camera_status
+
+# Terminal 1: check, then start all seven cameras and keep this terminal open.
+python3 seven-cameras/launch.py --check
+python3 seven-cameras/launch.py --ready --profile original-200-120 --seconds 3600
+# Open http://127.0.0.1:8788/ for all seven annotated views.
+
+# Terminal 2: ROS bridge, with all cameras eligible for both tags.
+# The main camera is the coordinate reference only. Each tag can be seen by
+# a different calibrated camera from startup; neither needs a main-camera sighting.
+ROS_DISTRO=jazzy bash seven-cameras/run-ros2 --main-camera flir-5mp --profile original-200-120
+
+# Terminal 3: inspect live ROS topics; pose frame must be flir_camera_optical_frame.
+ROS_DISTRO=jazzy bash seven-cameras/run-ros2 --cli topic list
+ROS_DISTRO=jazzy bash seven-cameras/run-ros2 --cli topic echo /camera_fleet/object/pose --once
+ROS_DISTRO=jazzy bash seven-cameras/run-ros2 --cli topic echo /camera_fleet/robot/pose --once
+ROS_DISTRO=jazzy bash seven-cameras/run-ros2 --cli topic echo /camera_fleet/status --once
+ROS_DISTRO=jazzy bash seven-cameras/run-ros2 --cli topic hz /camera_fleet/object/pose
+# Status: reference=flir-5mp, calibration_id=fleet-seven-5mp-main-20261107-r2;
+# selected cameras/validity are under targets. Poses require fresh accepted tags.
+
+# Optional planner in a separate terminal: this commands physical robot motion.
+# Place the object at its desired goal, then record its fixed main-frame pose:
+# python record_object_pose.py --output object_goal.json --object-id chair-articulated
+# Add --overwrite only when intentionally replacing an existing goal file.
+# Move the object to its start; the planner converts this absolute goal after grasping.
+# Preparation base pose and arm joints come from pre_grasping.yaml;
+# Required --object-id and --pose-id select its keys independently of the goal file.
+# High-level policy: weights/<object's policy_folder or object ID>/exported/policy.pt.
+# chair-articulated maps to chair-lab-articulated; baseline uses the optional override below.
+# model_*.pt is a training checkpoint, not a TorchScript export (constants.pkl error).
+# --high-level-policy PATH remains an optional override.
+# Default: edit GOAL_POSE_INITIAL_OBJECT at the top of high_level_policy_spot.py.
+# Optional relative override: --goal-pose '[-0.66, 0.71, -1.19]'.
+# The direct list is [x metres, y metres, yaw radians] in the initial object frame after grasping.
+# Choose only one goal option. With neither, GOAL_POSE_INITIAL_OBJECT is used; no goal file is read.
+# Add --visualize-poses: fixed 4 m x 4 m object/body/goal view centered on the main camera.
+# The same flag records MP4 under runs/pose-visualizations/; the full path is printed.
+# conda activate real-world-deployment
+# source setup.bash
+# python high_level_policy_spot.py --hostname 10.0.0.3 --object-id chair-articulated --pose-id handle_left --goal-pose-file object_goal.json --high-level-policy weights/chair-lab-articulated-baseline/exported/policy.pt --steps 750 --enable-joint-commands
+# Even without --enable-joint-commands, SDK preparation can move the robot.
+
+# Stop: Ctrl-C in the ROS bridge, then Ctrl-C in the launcher.
+# Logs/restoration reports remain in seven-cameras/runs/ and the node runs/ folders.
+# After capture is stopped, use camera_off if FLIR power should be disabled.
+
+# Camera-free synthetic gallery (needs the desktop Python imaging packages):
+# python seven-cameras/preview.py --demo
+# Setup, source deployment and calibration update instructions: seven-cameras/README.md.
+# Future camera fixes belong in seven-cameras; planner integration is in camera_fleet_pose.py.
 
 
-bash start_third_camera.sh
+1. The program to start all cameras 
+python3 seven-cameras/launch.py --ready --profile print-175-110
+2. The program to publish ros2 topics
+ROS_DISTRO=jazzy bash seven-cameras/run-ros2 --main-camera flir-5mp --profile print-175-110
 
+3. The program to start the robot & execute policies (Grasp-TAGS offline)
+python high_level_policy_spot.py \
+  --hostname 10.0.0.3 \
+  --object-id chair-articulated \
+  --pose-id handle_left \
+  --steps 750 \
+  --enable-joint-commands\
+  --visualize-poses
 
-python third_camera.py
+4. The program to start the robot & execute policies (Grasp-TAGS online)
+python grasp_tags_spot.py --hostname 10.0.0.3 \
+  --object-id chair-articulated \
+  --steps 750 --enable-joint-commands --visualize-poses
+
+5. The program to record the current object pose as target
+python record_object_pose.py --output object_goal.json --object-id chair-articulated --overwrite
+
+5. The program to rank all grasp poses
+python3 grasp_poses_ranking.py --show-scores

@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-# Foreground, temporary SSH forwarding only. Ctrl-C closes this UI session.
-exec ssh -t -o ExitOnForwardFailure=yes \
-  -L 127.0.0.1:8788:127.0.0.1:8788 cs1@10.0.0.211 \
-  'cd /home/cs1/repos/flir-apriltag/standalone/three-camera-access && exec python3 viewer.py --port 8788 --seconds 3600'

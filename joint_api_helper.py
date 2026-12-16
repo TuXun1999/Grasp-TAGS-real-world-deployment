@@ -104,13 +104,16 @@ class JointAPIInterface:
     def _run_joint_pure_pd_command_stream(self, command_streaming_client):
         """Own the one blocking gRPC call used throughout a ReLIC rollout."""
         try:
-            command_streaming_client.send_joint_control_commands(
+            response = command_streaming_client.send_joint_control_commands(
                 self.generate_joint_pure_pd_command_stream()
             )
             with self._command_target_condition:
                 stopped = self.should_stop
             if not stopped:
-                raise RuntimeError("Spot joint command stream ended unexpectedly.")
+                raise RuntimeError(
+                    "Spot joint command stream ended unexpectedly "
+                    f"(status={response.status}):\n{response}"
+                )
         except Exception as error:
             with self._command_target_condition:
                 self._command_stream_error = error
@@ -138,7 +141,10 @@ class JointAPIInterface:
                 raise RuntimeError("Cannot publish a target after joint control has been stopped.")
             if self._command_stream_error is not None:
                 print(self._command_stream_error)
-                raise RuntimeError("The ReLIC joint command stream failed.") from self._command_stream_error
+                raise RuntimeError(
+                    "The ReLIC joint command stream failed: "
+                    f"{type(self._command_stream_error).__name__}: {self._command_stream_error}"
+                ) from self._command_stream_error
             if self._command_stream_thread is None:
                 raise RuntimeError("Joint command stream has not been started.")
 
